@@ -49,6 +49,8 @@ with the BAR and address map of the installed integrated example.
 Run `./scripts/prepare.sh pcie-pio` to generate the separate BAR2 example.
 This image identifies as `1172:a148` with a 4 KiB scratch RAM in BAR2.
 On the reference bench it negotiated Gen3 ×8 and passed host word
-write/read/restore checks. For either image, run
-`quartus_stp -t pcie_probe/read_link.tcl` to observe LTSSM and negotiated
-width over JTAG. Confirm the actual link speed and BAR allocation from Linux.
+write/read/restore checks. For the vendor BAR2 PIO and Avalon-MM DMA images,
+run `quartus_stp -t pcie_probe/read_link.tcl` to observe LTSSM and negotiated
+width over JTAG. For the custom Avalon-ST smoke and scatter images, run
+`quartus_stp -t pcie_probe/read_link.tcl native`. Both wrapper types return
+the same JTAG monitor ID. Confirm link speed and BAR allocation from Linux.

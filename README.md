@@ -126,7 +126,10 @@ and connects it to on-chip RAM. A userspace VFIO tester checks host-to-card,
 card-to-host and overlapping traffic. The DMA project is the vendor baseline
 for this board. The [native DMA example](pcie_native/README.md) keeps the
 Gen3 ×8 Hard IP and exercises a custom application over Avalon-ST.
-HawkEye DMA bandwidth qualification is pending.
+The native smoke and scatter images both enumerated as `1172:a149` at
+8 GT/s ×8 with 4 KiB assigned to BAR0. The validation host exposed zero
+IOMMU groups, so the DMA transfer tests and scatter bandwidth measurement
+remain open. [Hardware and simulation results](evidence/VALIDATION.md)
 
 ## QuartusIQ MCP and skills
 

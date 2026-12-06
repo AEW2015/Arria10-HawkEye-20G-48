@@ -22,8 +22,18 @@ application to the 5B23 pinout and the 100 MHz slot reference at R24.
 ## Run the Linux smoke test
 
 Load the SOF over JTAG and enumerate the endpoint. Confirm ID `1172:a149`
-and allocated BAR0. The [PCIe guide](../pcie_probe/README.md) covers host
-enumeration and binding the selected IOMMU group to `vfio-pci`.
+and a 4 KiB BAR0. From the repository root, use the native JTAG decoder
+with either native SOF to check LTSSM, link-up, active lanes and application
+reset. The reader defaults to the vendor PIO and integrated DMA status
+format when invoked without an argument.
+
+```sh
+quartus_stp -t pcie_probe/read_link.tcl native
+```
+
+Confirm 8 GT/s ×8 on the Linux root complex with `lspci -vv -s BDF`.
+Bind the endpoint's IOMMU group to `vfio-pci` before running the host
+tester. [PCIe host setup](../pcie_probe/README.md#dma-smoke-test)
 
 ```sh
 mkdir -p build
@@ -31,8 +41,8 @@ cc -std=c11 -O2 -Wall -Wextra -Werror pcie_probe/dma_smoke.c -o build/dma_smoke
 ./build/dma_smoke --native 0000:02:00.0
 ```
 
-Use the actual BDF on your host. The test maps a host buffer at an IOVA
-above 4 GiB, uses aligned 32-bit BAR accesses, and allows one outstanding BAR
+Use the actual BDF on your host. The test maps a host buffer at IOVA
+`0x100000000`, uses aligned 32-bit BAR accesses, and allows one outstanding BAR
 read at a time. The expected result is `HAWKEYE_NATIVE_DMA_PASS`. After
 an error or timeout, reload the SOF to reset the tag and status.
 
@@ -91,21 +101,41 @@ at 250 MHz, including short-list and marker overhead. This rate measures
 the application schedule at the hard IP interface. Board link efficiency
 is measured separately by `--sg-write`.
 
+To exercise the host benchmark's full descriptor ring in simulation, run
+the same testbench with Verilator. Each trial checks 2,048 descriptor
+completions, every emitted TLP address and payload word, and the final
+marker. Three seeds exercise each of the three payload and readiness
+configurations. [Measured simulation rates](../evidence/VALIDATION.md#native-pcie-build-and-simulation)
+
+```sh
+mkdir -p build
+verilator --binary --timing --timescale 1ns/1ps -j 4 -DHAWKEYE_DMA_SG=1 \
+  --top-module native_sg_tb --Mdir build/sg-workload \
+  pcie_native/native_sg_writer.sv pcie_native/native_dma.sv pcie_native/native_sg_tb.sv
+build/sg-workload/Vnative_sg_tb +full_workload
+```
+
 ## Build results
 
-Quartus Prime Pro 26.3 fitted the Gen3 ×8 smoke test on the 10AX048E4F29E3SG
-using 324 ALMs, 730 registers, and zero M20K or DSP blocks. The Fitter's
-placement report attributes about 201 ALMs to the custom application.
-TimeQuest reported worst-case setup slack of +0.226 ns and hold slack
-of +0.021 ns. The generated IP SDC emitted an unmatched reset-path
-exception warning for `reset_status_1sync`.
+The December 6, 2026 rebuild used separate clean checkouts of `2de69ca`
+with Quartus Prime Pro 26.3 build 114. Both RTL testbenches passed and
+both projects produced SOFs. The smoke image used 325 ALMs, 740 registers
+and zero M20Ks, with +0.202 ns setup and +0.021 ns hold slack. The scatter
+image used 727 ALMs, 1,278 registers and two M20Ks, with +0.166 ns setup
+and +0.015 ns hold slack. Each build had an unmatched generated reset-path
+exception and a partially constrained `pcie_perst` input. The initial smoke
+fit used 324 ALMs and 730 registers, with +0.226 ns setup slack. Its
+placement report attributed about 201 ALMs to the custom application.
+The scatter host tester also passed its VFIO mock.
 
-The application testbench passed. Physical link enumeration and DMA
-readback on the HawkEye are pending.
+## Board results
 
-The scatter build compiled with 727 ALMs, 1,278 registers, two M20Ks for
-descriptors, and zero DSP blocks. Worst setup slack was +0.166 ns and
-worst hold slack was +0.015 ns. The generated SDC reported the same
-reset-path warning. The scatter RTL test and host VFIO mock passed.
-Physical throughput measurements require the HawkEye IOMMU group on
-Farm Host.
+Linux enumerated each image as `1172:a149` at 8 GT/s ×8 and assigned its
+4 KiB BAR0 after a warm reboot. Each image recorded 30/30 JTAG samples
+in L0 with eight active lanes and the application out of reset.
+
+The host exposed zero IOMMU groups. Both the `--native` and `--sg-write`
+testers exited at the IOMMU-group lookup before accessing BAR0 or issuing
+DMA. The one-word hardware readback and the three hardware throughput
+trials remain unverified. The validation record includes the full-workload
+RTL simulation rates. [Validation record](../evidence/VALIDATION.md)

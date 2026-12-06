@@ -1,3 +1,16 @@
+if {$argv ni {{} vendor native}} {
+    error "Usage: quartus_stp -t pcie_probe/read_link.tcl ?vendor|native?"
+}
+# Both wrappers return the same monitor ID. Select the layout of the loaded SOF.
+set native [expr {$argv eq "native"}]
+if {$native} {
+    set widths {1 1 2 2 4 4 8 8}
+    set gen3_level 1
+} else {
+    # The vendor devkit encodes lane count and Gen3 on active-low LEDs.
+    set widths {14 1 12 2 8 4 0 8}
+    set gen3_level 0
+}
 source [file join [file dirname [info script]] .. scripts jtag_cable.tcl]
 package require ::quartus::jtag
 proc read_word {instruction} {
@@ -21,13 +34,17 @@ try {
             set data [read_word 1]
             set ltssm [expr {$data & 31}]
             set in_l0 [expr {$ltssm == 0x0f}]
-            set gen3 [expr {$in_l0 && !(($data >> 12) & 1)}]
+            set gen3 [expr {$in_l0 && (($data >> 12) & 1) == $gen3_level}]
             set lane_code [expr {($data >> 5) & 15}]
-            set widths {14 1 12 2 8 4 0 8}
             set width [expr {$in_l0 && [dict exists $widths $lane_code] ? [dict get $widths $lane_code] : 0}]
-            puts [format "PCIE sample=%02d PERST_N=%d L0=%d GEN3=%d alive=%d pipe_rate=%d width=%d LTSSM=0x%02X" \
+            if {$native} {
+                set status [format "dlup=%d out_of_reset=%d" [expr {($data >> 13) & 1}] [expr {($data >> 11) & 1}]]
+            } else {
+                set status [format "alive=%d" [expr {($data >> 11) & 1}]]
+            }
+            puts [format "PCIE sample=%02d PERST_N=%d L0=%d GEN3=%d %s pipe_rate=%d width=%d LTSSM=0x%02X" \
                 $i [expr {($data >> 14) & 1}] $in_l0 $gen3 \
-                [expr {($data >> 11) & 1}] [expr {($data >> 9) & 3}] $width $ltssm]
+                $status [expr {($data >> 9) & 3}] $width $ltssm]
             flush stdout
             if {$in_l0} {incr l0_samples}
             after 100
