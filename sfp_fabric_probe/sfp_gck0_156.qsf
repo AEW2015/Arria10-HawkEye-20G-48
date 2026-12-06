@@ -1,0 +1,28 @@
+set_global_assignment -name FAMILY "Arria 10"
+set_global_assignment -name DEVICE 10AX048E4F29E3SG
+set_global_assignment -name TOP_LEVEL_ENTITY sfp_fabric_probe
+set_global_assignment -name SYSTEMVERILOG_FILE sfp_fabric_probe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sfp_frame_test.sv
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 2
+set_global_assignment -name OPTIMIZE_HOLD_TIMING "ALL PATHS"
+set_global_assignment -name RESERVE_PIN "AS INPUT TRI-STATED"
+source sfp_pins.tcl
+set_global_assignment -name QIP_FILE ip/loopback_reset/loopback_reset.qip
+
+set_global_assignment -name QIP_FILE ip/loopback_phy/loopback_phy.qip
+set_global_assignment -name QIP_FILE ip/gck0_156/loopback_atx/loopback_atx.qip
+set_global_assignment -name VERILOG_MACRO HAWKEYE_GCK0_156=1
+set_location_assignment PIN_W24 -to Gck0
+set_instance_assignment -name IO_STANDARD LVDS -to Gck0
+set_instance_assignment -name XCVR_A10_REFCLK_TERM_TRISTATE TRISTATE_OFF -to Gck0
+set_global_assignment -name SYSTEMVERILOG_FILE ../clockchip_probe/clockchip_probe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../clockchip_probe/i2c_read_byte.sv
+set_location_assignment PIN_H20 -to clock_scl
+set_location_assignment PIN_H21 -to clock_sda
+set_instance_assignment -name IO_STANDARD "3.0-V LVTTL" -to clock_scl
+set_instance_assignment -name IO_STANDARD "3.0-V LVTTL" -to clock_sda
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to clock_scl
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to clock_sda
+set_global_assignment -name SDC_FILE sfp_fabric_probe.sdc
+set_global_assignment -name LAST_QUARTUS_VERSION "26.3.0 Pro Edition"

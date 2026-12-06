@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<board>
+ <name>Gidel HawkEye-20G-480 (5B23)</name>
+ <vendor>Gidel</vendor>
+ <device_family>Arria 10</device_family>
+ <device_part>10AX048E4F29E3SG</device_part>
+ <version>1.0</version>
+ <product_url>https://github.com/AEW2015/Arria10-HawkEye-20G-48</product_url>
+</board>

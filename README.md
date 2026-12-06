@@ -1,2 +1,127 @@
-# Arria10-HawkEye-20G-48
-Open-source Intel Arria 10 GX FPGA reference designs for the Gidel HawkEye-20G-48 PCIe accelerator card, including clocking, SFP+ 10G, PCIe, DDR4, pin constraints, and hardware bring-up.
+# Gidel HawkEye-20G-480 Quartus reference designs
+
+The board target is **HawkEye-20G-480 PCB 5B23**, with an **Arria 10 GX
+`10AX048E4F29E3SG`**. These projects exercise board clocks, both 10G SFP+
+cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
+
+## Open in Quartus
+
+Install Quartus Prime Pro 26.3, Arria 10 device support, and an Arria 10-capable
+Quartus license. The preparation scripts require Bash, Python 3 and the
+Quartus command-line tools on PATH. From the repository root, run the command
+for the example you want. Open the printed **.qpf** with **File → Open Project**
+in Quartus, choose the named revision if applicable, and use
+**Processing → Start Compilation**. Generated designs live under `build/`.
+
+| Example | Prepare | Quartus project |
+| --- | --- | --- |
+| Si5338 identification and volatile profile programming | `./scripts/prepare.sh clock` | [clockchip_probe.qpf](clockchip_probe/clockchip_probe.qpf) |
+| Two-cage SFP+ electrical loopback | `./scripts/prepare.sh sfp` | [sfp_fabric_probe.qpf](sfp_fabric_probe/sfp_fabric_probe.qpf), revision **sfp_gck0_156** |
+| Dual-bank DDR4-1600 full-span stress | `./scripts/prepare.sh ddr4-1600` | Generated **ed_synth.qpf** |
+| Dual-bank DDR4-2400T full-span stress | `./scripts/prepare.sh ddr4-2400t` | Generated **ed_synth.qpf**, seed 3 |
+| Gen3 ×8 PCIe DMA with on-chip memory | `./scripts/prepare.sh pcie-dma` | Generated **hawkeye_pcie.qpf**, with **hawkeye_dma.qsys** for Platform Designer |
+| Gen3 ×8 PCIe BAR2 PIO diagnostic | `./scripts/prepare.sh pcie-pio` | Generated **hawkeye_pcie.qpf**, with **hawkeye_pio.qsys** for Platform Designer |
+
+For a new Platform Designer project, add the `board/` directory to its IP
+search path and select **Gidel HawkEye-20G-480 (5B23)** in **IP Catalog →
+Board**. Enable **Show All IPs** if the catalog filters the board entry.
+The [board XML](board/hawkeye_5b23_board.xml) identifies the part. The example
+QSFs, the [board net locations](board/hawkeye_5b23_locations.qsf), and the
+[DDR4 fitted pin map](ddr4_probe/2400t-reference-pins.csv) provide the physical
+assignments. [Altera Board Catalog documentation](https://docs.altera.com/r/docs/683609/26.1/quartus-prime-pro-edition-user-guide-platform-designer/creating-a-new-board-file)
+
+## Run the tests
+
+Use Quartus Programmer over JTAG to load each example's generated SOF into
+FPGA SRAM. With several cables visible, set `HAWKEYE_JTAG_CABLE` to the exact
+name shown by `jtagconfig`. A bench chain with one cable and one Arria 10 GX
+480 works without that variable.
+
+### Si5338 and SFP+
+
+The 125 MHz board clock enters at AA16. The Si5338A responds at I²C `0x71`
+on H20/H21 and locks to the 25 MHz source at IN3. CLK1 feeds Gck0 at W24/W23.
+CLK3 feeds the Bank B reference at L3. CLK0 reached the U24 transceiver input
+during the [clock-input sweep](board/clock-input-sweep.csv).
+CLK2's destination is unresolved. The supplied
+profiles leave CLK0 and CLK2 disabled.
+
+1. Program the standalone clock SOF and read identity and status.
+
+   ```sh
+   quartus_stp -t clockchip_probe/read_clockchip.tcl
+   quartus_stp -t clockchip_probe/program_profile.tcl sfp
+   ```
+
+2. Insert electrical loopback modules in both cages, J17 and J18.
+   After the Si5338 reports lock and output-enable readback, program the
+   **sfp_gck0_156** SOF. The profile sets CLK1 to 156.25 MHz and CLK3
+   to 200 MHz. The volatile clock settings persist through an SRAM
+   reconfiguration and need reapplying after board power loss.
+
+   ```sh
+   quartus_stp -t sfp_fabric_probe/read_status.tcl
+   ```
+
+   Expect W24 near 156.25 MHz and `SIMULTANEOUS_LINK_GOOD_SAMPLES 50/50`.
+   Both testers check 10GBASE-R link and Ethernet frame data including FCS.
+   The [SFP+ guide](sfp_fabric_probe/README.md) also covers initializing
+   the clocks from the SFP+ image itself.
+
+### DDR4
+
+Bank A is the onboard **1 GiB ×32 single-rank** memory. Bank B is configured
+for the tested **4 GiB ×64 single-rank non-ECC SO-DIMM** with ×16 components.
+Check the module SPD against this geometry. The test writes both banks.
+
+Load the prepared dual-bank SOF and run the matching pair from the repository
+root. Bank A supplies its own reference from AA16 through the E15-to-D15
+feedback route. The script locks Si5338 CLK3 and verifies L3 before releasing
+Bank B.
+
+```sh
+# DDR4-1600, 200 MHz references
+quartus_stp -t ddr4_probe/setup_bank_b_clock.tcl dual-stress
+quartus_stp -t ddr4_probe/read_memory_stress.tcl 1600
+
+# DDR4-2400T, 300 MHz references
+quartus_stp -t ddr4_probe/setup_bank_b_clock.tcl dual-2400-stress
+quartus_stp -t ddr4_probe/read_memory_stress.tcl 2400t
+```
+
+Expect `HAWKEYE_FULL_SPAN_PASS`, 4,096 MiB verified on Bank A and 16,384 MiB
+on Bank B across four patterns per bank. The 2400T CL17/CWL12 profile passed
+functional stress on the 5B23 bench. Its 1,200 MHz memory clock exceeds the
+published onboard memory rating. External read/write timing margins remain
+open. See [validation](evidence/VALIDATION.md) for the bench results.
+
+### PCIe
+
+Run the [PCIe guide](pcie_probe/README.md) from a Linux root complex. The PIO
+image reports `1172:a148` and has a 4 KiB BAR2 scratch window. The DMA image
+reports `1172:e001`, uses the Altera integrated Avalon-MM DMA controller
+and connects it to on-chip RAM. A userspace VFIO tester checks host-to-card,
+card-to-host and overlapping traffic. The DMA project is the vendor baseline
+for this board. HawkEye DMA bandwidth qualification is pending.
+
+## QuartusIQ MCP and skills
+
+Install the [QuartusIQ MCP and Programmer MCP packages](https://docs.altera.com/r/docs/m530666/current/altera-quartusiq-expert-companion-user-guide/how-to-get-quartusiq-packages)
+for an external agent, or use QuartusIQ inside Quartus Prime Pro. Use
+`search_altera_docs` for device/IP documentation, `get_project_info` for the
+openable project and `get_compilation_report` for fitted utilization and
+timing. Use Programmer MCP to identify the JTAG part before programming.
+See the [standalone MCP tool list](https://docs.altera.com/r/docs/m530666/current/altera-quartusiq-expert-companion-user-guide/standalone-mcp-tool-calls).
+
+This repository includes [HawkEye development](.agents/skills/hawkeye-arria10-dev/SKILL.md)
+and [HawkEye hardware testing](.agents/skills/hawkeye-arria10-test/SKILL.md)
+skills. Codex can discover them under `.agents/skills/`. The preparation script installs both skills in `skills/` beside each QPF
+for QuartusIQ inside the IDE.
+The [Altera skills guide](https://docs.altera.com/r/docs/m530666/current/altera-quartusiq-expert-companion-user-guide/quartusiq-skills)
+covers installation of the general Quartus MCP, IP generation, timing and
+other skills.
+
+Vendor IP is generated from the installed Quartus distribution. The PCB
+net names and package locations were transcribed from the legacy board shell
+and checked against fitted examples. See [validation](evidence/VALIDATION.md)
+for the distinction between prior 5B23 hardware evidence and package builds.

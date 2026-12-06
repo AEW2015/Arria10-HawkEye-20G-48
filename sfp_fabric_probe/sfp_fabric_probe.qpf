@@ -1,0 +1,3 @@
+QUARTUS_VERSION = "26.3"
+PROJECT_REVISION = "sfp_gck0_156"
+PROJECT_REVISION = "sfp_fabric_probe"

@@ -1,0 +1,32 @@
+module hawkeye_pcie (
+    input  wire       clk_125m,
+    input  wire       pcie_refclk, pcie_perst,
+    input  wire [7:0] pcie_rx,
+    output wire [7:0] pcie_tx
+);
+    wire link_l0, link_gen3, alive;
+    wire [3:0] lane_count;
+    wire [4:0] ltssm;
+    wire [1:0] pipe_rate;
+
+    @SYSTEM@ endpoint (
+@PORTS@
+    );
+
+    wire tck, tdi, capture_dr, shift_dr, instruction;
+    (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION \"FORCED IF ASYNCHRONOUS\"" *)
+    logic [14:0] status_meta = '0, status_sync = '0;
+    logic [31:0] response = '0;
+    always_ff @(posedge tck) begin
+        status_meta <= {pcie_perst, link_l0, link_gen3, alive, pipe_rate, lane_count, ltssm};
+        status_sync <= status_meta;
+        if (capture_dr)
+            response <= instruction ? {17'b0, status_sync} : 32'h48455043;
+        else if (shift_dr)
+            response <= {tdi, response[31:1]};
+    end
+    sld_virtual_jtag #(.sld_auto_instance_index("NO"), .sld_instance_index(0), .sld_ir_width(1)) jtag (
+        .tck(tck), .tdi(tdi), .tdo(response[0]), .ir_in(instruction), .ir_out(1'b0),
+        .virtual_state_cdr(capture_dr), .virtual_state_sdr(shift_dr)
+    );
+endmodule

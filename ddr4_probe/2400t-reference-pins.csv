@@ -1,0 +1,195 @@
+hdl_net,package_pin,direction,fitter_io_standard,vccio,fpga_io_bank
+clk_125m,AA16,input,1.8-V,1.8V,2A
+a_memory_ref_clock,D15,input,1.2-V,1.2V,2K
+a_clock_feedback,E15,output,SSTL-12,1.2V,2K
+a_bank_b_emif_oct_oct_rzqin,B20,input,1.2-V,1.2V,2K
+a_bank_b_emif_mem_mem_ck[0],C13,output,Differential 1.2-V SSTL,1.2V,2K
+a_bank_b_emif_mem_mem_ck_n[0],D13,output,Differential 1.2-V SSTL,1.2V,2K
+a_bank_b_emif_mem_mem_a[0],B26,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[1],B25,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[2],A21,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[3],A22,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[4],A27,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[5],A26,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[6],B24,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[7],B23,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[8],B21,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[9],C21,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[10],A24,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[11],A23,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[12],C20,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[13],B19,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[14],B18,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[15],B16,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_a[16],C15,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_act_n[0],A13,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_ba[0],A18,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_ba[1],A17,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_bg[0],A16,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_cke[0],B14,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_cs_n[0],A12,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_odt[0],A14,output,SSTL-12,1.2V,2K
+a_bank_b_emif_mem_mem_reset_n[0],B11,output,1.2-V,1.2V,2K
+a_bank_b_emif_mem_mem_dqs[0],AC23,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dqs[1],AF21,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dqs[2],AA17,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dqs[3],AH11,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dqs_n[0],AB23,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dqs_n[1],AE21,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dqs_n[2],Y17,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dqs_n[3],AH10,bidir,Differential 1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[0],AG23,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[1],AF22,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[2],AA23,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[3],AA22,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[4],AE22,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[5],AC22,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[6],AD23,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[7],AE23,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[8],AH22,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[9],AC21,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[10],AB21,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[11],AG21,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[12],AG20,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[13],AH20,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[14],AH21,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[15],AC20,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[16],AA21,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[17],Y19,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[18],AB19,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[19],AB18,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[20],W21,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[21],Y20,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[22],W20,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[23],AA19,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[24],AG10,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[25],AH16,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[26],AH12,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[27],AG11,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[28],AH15,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[29],AH17,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[30],AG13,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dq[31],AH18,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dbi_n[0],AF23,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dbi_n[1],AB20,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dbi_n[2],Y21,bidir,1.2-V POD,1.2V,2J
+a_bank_b_emif_mem_mem_dbi_n[3],AG9,bidir,1.2-V POD,1.2V,2J
+b_memory_ref_clock,L3,input,1.2-V,1.2V,3B
+b_clock_scl,H20,bidir,3.0-V LVTTL,3.0V,2L
+b_clock_sda,H21,bidir,3.0-V LVTTL,3.0V,2L
+b_bank_b_emif_oct_oct_rzqin,K2,input,1.2-V,1.2V,3B
+b_bank_b_emif_mem_mem_ck[0],V1,output,Differential 1.2-V SSTL,1.2V,3B
+b_bank_b_emif_mem_mem_ck_n[0],U1,output,Differential 1.2-V SSTL,1.2V,3B
+b_bank_b_emif_mem_mem_a[0],T1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[1],R1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[2],L1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[3],K1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[4],T2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[5],T3,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[6],R2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[7],P2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[8],H1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[9],G1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[10],N1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[11],M1,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[12],J2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[13],H2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[14],J3,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[15],N2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_a[16],N3,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_act_n[0],V2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_ba[0],L4,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_ba[1],M3,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_bg[0],M4,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_cke[0],U6,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_cs_n[0],W2,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_odt[0],V5,output,SSTL-12,1.2V,3B
+b_bank_b_emif_mem_mem_reset_n[0],V3,output,1.2-V,1.2V,3B
+b_bank_b_emif_mem_mem_dqs[0],AE2,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs[1],AF6,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs[2],AA2,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs[3],W5,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs[4],G4,bidir,Differential 1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dqs[5],H3,bidir,Differential 1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dqs[6],F4,bidir,Differential 1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dqs[7],C5,bidir,Differential 1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dqs_n[0],AD2,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs_n[1],AE6,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs_n[2],AB3,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs_n[3],Y5,bidir,Differential 1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dqs_n[4],H5,bidir,Differential 1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dqs_n[5],J4,bidir,Differential 1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dqs_n[6],E4,bidir,Differential 1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dqs_n[7],C6,bidir,Differential 1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[0],AF2,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[1],AE1,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[2],AD3,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[3],AC2,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[4],AG1,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[5],AF1,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[6],AF3,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[7],AC1,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[8],AC7,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[9],AH2,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[10],AD4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[11],AD5,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[12],AG4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[13],AH3,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[14],AE5,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[15],AE4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[16],AB6,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[17],AB1,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[18],AA6,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[19],AA3,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[20],AC5,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[21],AB4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[22],AA4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[23],AA1,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[24],Y6,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[25],Y2,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[26],W7,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[27],W8,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[28],AA8,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[29],Y1,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[30],W4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[31],Y7,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dq[32],L7,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[33],L6,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[34],H6,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[35],J7,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[36],M8,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[37],N7,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[38],K6,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[39],H7,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[40],E1,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[41],F3,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[42],B1,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[43],C2,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[44],F1,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[45],F2,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[46],C1,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[47],E2,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[48],G6,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[49],C3,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[50],A4,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[51],A2,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[52],D3,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[53],G5,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[54],B4,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[55],B3,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dq[56],D5,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[57],E7,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[58],A6,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[59],A7,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[60],E6,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[61],E5,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[62],B6,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dq[63],D7,bidir,1.2-V POD,1.2V,3D
+b_bank_b_emif_mem_mem_dbi_n[0],AG3,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dbi_n[1],AF4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dbi_n[2],AB5,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dbi_n[3],Y4,bidir,1.2-V POD,1.2V,3A
+b_bank_b_emif_mem_mem_dbi_n[4],K7,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dbi_n[5],D2,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dbi_n[6],A3,bidir,1.2-V POD,1.2V,3C
+b_bank_b_emif_mem_mem_dbi_n[7],B5,bidir,1.2-V POD,1.2V,3D
