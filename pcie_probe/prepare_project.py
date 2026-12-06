@@ -4,6 +4,8 @@ import argparse
 from pathlib import Path
 import re
 
+from board_assignments import pcie_locations
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("project", type=Path)
 parser.add_argument("vendor_qsf", type=Path)
@@ -76,20 +78,7 @@ for path in [project / system / f"{system}.qip",
     qsf.append(f"set_global_assignment -name QIP_FILE {path.relative_to(project)}")
 qsf.append("set_global_assignment -name SDC_FILE hawkeye_pcie.sdc")
 
-for port in ["clk_125m", "pcie_perst", "pcie_refclk",
-             *(f"pcie_{side}[{lane}]" for side in ("rx", "tx") for lane in range(8))]:
-    qsf.append(f"set_location_assignment PIN_{pins[port]} -to {port}")
-qsf.extend([
-    'set_instance_assignment -name IO_STANDARD "1.8 V" -to clk_125m',
-    'set_instance_assignment -name IO_STANDARD "1.8 V" -to pcie_perst',
-    'set_instance_assignment -name IO_STANDARD HCSL -to pcie_refclk',
-    'set_instance_assignment -name XCVR_A10_REFCLK_TERM_TRISTATE TRISTATE_ON -to pcie_refclk',
-    'set_instance_assignment -name IO_STANDARD "CURRENT MODE LOGIC (CML)" -to pcie_rx',
-    'set_instance_assignment -name IO_STANDARD "HSSI DIFFERENTIAL I/O" -to pcie_tx',
-    'set_instance_assignment -name XCVR_A10_RX_TERM_SEL R_R1 -to pcie_rx',
-    'set_instance_assignment -name XCVR_VCCR_VCCT_VOLTAGE 0_9V -to pcie_rx',
-    'set_instance_assignment -name XCVR_VCCR_VCCT_VOLTAGE 0_9V -to pcie_tx',
-])
+qsf.extend(pcie_locations(pins))
 (project / "hawkeye_pcie.qsf").write_text("\n".join(qsf) + "\n")
 (project / "hawkeye_pcie.qpf").write_text('QUARTUS_VERSION = "26.3"\nPROJECT_REVISION = "hawkeye_pcie"\n')
 (project / "hawkeye_pcie.sdc").write_text(Path(__file__).with_name("hawkeye_pcie.sdc").read_text())

@@ -20,6 +20,8 @@ in Quartus, choose the named revision if applicable, and use
 | [Dual-bank DDR4-1600 full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-1600` | Generated **ed_synth.qpf** |
 | [Dual-bank DDR4-2400T full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-2400t` | Generated **ed_synth.qpf**, seed 3 |
 | [Gen3 ×8 PCIe DMA with on-chip memory](pcie_probe/README.md#dma-smoke-test) | `./scripts/prepare.sh pcie-dma` | Generated **hawkeye_pcie.qpf**, with **hawkeye_dma.qsys** for Platform Designer |
+| [Gen3 ×8 PCIe native DMA smoke test](pcie_native/README.md) | `./scripts/prepare.sh pcie-native` | Generated **hawkeye_pcie_native.qpf** |
+| [Gen3 ×8 PCIe scatter DMA benchmark](pcie_native/README.md#scatter-dma-benchmark) | `./scripts/prepare.sh pcie-native-sg` | Generated **hawkeye_pcie_native.qpf** with the scatter engine |
 | [Gen3 ×8 PCIe BAR2 PIO diagnostic](pcie_probe/README.md#pio-diagnostic) | `./scripts/prepare.sh pcie-pio` | Generated **hawkeye_pcie.qpf**, with **hawkeye_pio.qsys** for Platform Designer |
 
 For a new Platform Designer project, add the `board/` directory to its IP
@@ -122,7 +124,9 @@ image reports `1172:a148` and has a 4 KiB BAR2 scratch window. The DMA image
 reports `1172:e001`, uses the Altera integrated Avalon-MM DMA controller
 and connects it to on-chip RAM. A userspace VFIO tester checks host-to-card,
 card-to-host and overlapping traffic. The DMA project is the vendor baseline
-for this board. HawkEye DMA bandwidth qualification is pending.
+for this board. The [native DMA example](pcie_native/README.md) keeps the
+Gen3 ×8 Hard IP and exercises a custom application over Avalon-ST.
+HawkEye DMA bandwidth qualification is pending.
 
 ## QuartusIQ MCP and skills
 

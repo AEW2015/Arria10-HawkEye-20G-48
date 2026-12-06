@@ -45,6 +45,18 @@ case "${1:-}" in
         mkdir -p "$build"
         prepare_ddr4 "${1#ddr4-}"
         ;;
+    pcie-native|pcie-native-sg)
+        mkdir -p "$build"
+        work=$(mktemp -d "$build/$1.XXXXXXXX")
+        sg_args=()
+        if [[ $1 == pcie-native-sg ]]; then sg_args+=(--sg); fi
+        if ! "$root/pcie_native/generate_ip.sh" "$work" "${sg_args[@]}"; then
+            echo "Inspect the generation logs under $work" >&2
+            exit 1
+        fi
+        python3 "$root/pcie_native/prepare_project.py" "$work" "$pins" "${sg_args[@]}"
+        open_project "$work/hawkeye_pcie_native.qpf"
+        ;;
     pcie-pio|pcie-dma)
         mode=${1#pcie-}
         mkdir -p "$build"
@@ -56,5 +68,5 @@ case "${1:-}" in
         python3 "$root/pcie_probe/prepare_project.py" "$work" "$pins" --mode "$mode"
         open_project "$work/hawkeye_pcie.qpf"
         ;;
-    *) echo "Usage: prepare.sh clock|sfp|ddr4-1600|ddr4-2400t|pcie-pio|pcie-dma" >&2; exit 2 ;;
+    *) echo "Usage: prepare.sh clock|sfp|ddr4-1600|ddr4-2400t|pcie-pio|pcie-dma|pcie-native|pcie-native-sg" >&2; exit 2 ;;
 esac

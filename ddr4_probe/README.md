@@ -5,6 +5,18 @@ The 5B23 reference image exercises the onboard **1 GiB ×32 Bank A** and the
 Check the installed SO-DIMM's SPD before using the example. The test
 overwrites both banks.
 
+## Hard IP and custom logic
+
+The Arria 10 EMIF implements the DDR4 controller and PHY, including
+calibration, command timing, refresh and data capture. The
+[custom stress engine](native_memory_test.sv) drives each bank's native
+Avalon-MM interface, generates the test patterns and compares read data.
+The [native wrapper generator](prepare_native_test.py) connects the engine
+to each EMIF, and the [dual-bank wrapper generator](prepare_dual_traffic_test.py)
+combines both interfaces in one Quartus project.
+The [controller generation script](build_traffic_test.sh) configures the
+hard EMIF for the board's geometry and reference-clock profile.
+
 From the repository root, run `./scripts/prepare.sh ddr4-1600` or
 `./scripts/prepare.sh ddr4-2400t`. Open the printed **ed_synth.qpf** in
 Quartus Prime Pro 26.3, compile it, and load the generated SOF through

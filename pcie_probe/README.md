@@ -1,5 +1,8 @@
 # HawkEye Gen3 ×8 PCIe tests
 
+See the [native DMA project](../pcie_native/README.md) for a custom Avalon-ST
+application on the same hardened protocol controller.
+
 Run `./scripts/prepare.sh pcie-dma` from the repository root and open its
 `hawkeye_pcie.qpf` in Quartus. `hawkeye_dma.qsys` is the associated Platform
 Designer system. The generator migrates the installed Arria 10

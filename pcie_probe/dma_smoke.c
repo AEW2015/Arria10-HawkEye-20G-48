@@ -1,4 +1,4 @@
-/* Linux VFIO exerciser for this repository's 1172:e001 on-chip DMA image. */
+/* Linux VFIO exerciser for the vendor and native HawkEye DMA images. */
 #define _GNU_SOURCE
 #include <endian.h>
 #include <fcntl.h>
@@ -201,30 +201,183 @@ static void test_phase(void *memory, uint64_t control, uint64_t scratch,
            h2c && c2h ? "DUPLEX" : h2c ? "H2C" : "C2H", DATA_BYTES, elapsed);
 }
 
+static void test_native(void *memory, uint64_t control, uint64_t native_iova)
+{
+    const uint32_t pattern = UINT32_C(0x5b23a149);
+    enum { ID = 0, STATUS = 8, ADDR_LOW = 16, ADDR_HIGH = 24, PATTERN = 32, GO = 40 };
+    enum { BUSY = 1, PASS = 2, FAIL = 4 };
+
+    if (read32(control + ID) != UINT32_C(0x48454e44))
+        die("Expected the native DMA register signature");
+    if (read32(control + STATUS) & (BUSY | FAIL))
+        die("The native DMA endpoint is busy or faulted. Reload the test SOF.");
+    // Allow the PCIe Hard IP to publish the updated Command register on tl_cfg_ctl.
+    usleep(1000);
+    *(volatile uint32_t *)memory = htole32(~pattern);
+    atomic_thread_fence(memory_order_seq_cst);
+    write32(control + ADDR_LOW, (uint32_t)native_iova);
+    write32(control + ADDR_HIGH, (uint32_t)(native_iova >> 32));
+    write32(control + PATTERN, pattern);
+    write32(control + GO, 1);
+
+    int64_t start = monotonic_ns();
+    for (;;) {
+        uint32_t status = read32(control + STATUS);
+        if (status & FAIL)
+            die("Native DMA completion failed. Reload the test SOF before retrying.");
+        if (status & PASS)
+            break;
+        if (monotonic_ns() - start > INT64_C(2000000000))
+            die("Native DMA timed out. Reload the test SOF before retrying.");
+    }
+    atomic_thread_fence(memory_order_seq_cst);
+    if (le32toh(*(volatile uint32_t *)memory) != pattern)
+        die("Host buffer did not contain the expected DMA data");
+    puts("HAWKEYE_NATIVE_DMA_PASS");
+}
+
+enum {
+    SG_SEGMENTS = 64,
+    SG_PAGE = 4096,
+    SG_MAX_BYTES = 64 * 1024,
+    SG_STRIDE = SG_MAX_BYTES + SG_PAGE,
+    SG_MARKER = SG_SEGMENTS * SG_STRIDE,
+    SG_MAPPING = SG_MARKER + SG_PAGE,
+    SG_SWEEPS = 32,
+};
+
+static unsigned endpoint_pcie_cap(void)
+{
+    unsigned cap = read32(config_base + PCI_CAPABILITY_LIST) & 0xff;
+    for (unsigned count = 0; cap >= 0x40 && cap <= 0xfc && !(cap & 3) && count < 48;
+         count++) {
+        uint32_t header = read32(config_base + cap);
+        if ((header & 0xff) == PCI_CAP_ID_EXP)
+            return cap;
+        cap = (header >> 8) & 0xff;
+    }
+    die("PCI Express capability is missing");
+    return 0;
+}
+
+static void test_sg_write(void *memory, uint64_t control, uint64_t native_iova)
+{
+    enum {
+        ADDR_LOW = 0x100, ADDR_HIGH = 0x108, BYTES = 0x110, DESC = 0x118,
+        MARK_LOW = 0x120, MARK_HIGH = 0x128, SEED = 0x130, START = 0x138,
+        STATUS = 0x140, ID = 0x148, COMPLETED = 0x150,
+    };
+    const uint32_t guard_word = UINT32_C(0xa5a5a5a5);
+    if (read32(control + ID) != UINT32_C(0x48534731))
+        die("Expected the HawkEye scatter DMA register signature");
+    unsigned cap = endpoint_pcie_cap();
+    unsigned devctl = read32(config_base + cap + PCI_EXP_DEVCTL);
+    unsigned link = read32(config_base + cap + PCI_EXP_LNKCTL) >> 16;
+    unsigned width = (link & PCI_EXP_LNKSTA_NLW) >> PCI_EXP_LNKSTA_NLW_SHIFT;
+    unsigned mps = 128U << ((devctl & PCI_EXP_DEVCTL_PAYLOAD) >> 5);
+    if ((link & PCI_EXP_LNKSTA_CLS) != PCI_EXP_LNKSTA_CLS_8_0GB || width != 8)
+        die("The HawkEye efficiency target requires a negotiated PCIe Gen3 x8 link");
+    const double encoded_gbps = 8.0 * 128.0 / 130.0 * width / 8.0;
+    printf("HAWKEYE_SG_LINK gen=3 lanes=%u mps=%u tlp_bytes=%u ceiling_GB_s=%.6f\n",
+           width, mps, mps >= 256 ? 256 : 128, encoded_gbps);
+
+    uint64_t marker_iova = native_iova + SG_MARKER;
+    uint32_t *marker = (uint32_t *)((char *)memory + SG_MARKER);
+    size_t total = 0;
+    usleep(1000);
+    for (unsigned index = 0; index < SG_SEGMENTS; index++) {
+        uint64_t address = native_iova + index * (uint64_t)SG_STRIDE;
+        unsigned length = SG_MAX_BYTES >> (index & 1);
+        write32(control + ADDR_LOW, (uint32_t)address);
+        write32(control + ADDR_HIGH, (uint32_t)(address >> 32));
+        write32(control + BYTES, length);
+        write32(control + DESC, index);
+        total += length;
+    }
+    write32(control + MARK_LOW, (uint32_t)marker_iova);
+    write32(control + MARK_HIGH, (uint32_t)(marker_iova >> 32));
+
+    bool target_met = true;
+    for (unsigned trial = 0; trial < 3; trial++) {
+        uint32_t seed = UINT32_C(0xd3002222) ^ (trial << 16);
+        uint32_t expected_marker = seed ^ UINT32_C(0x5b23a149);
+        memset(memory, 0xa5, SG_MAPPING);
+        write32(control + SEED, seed);
+        atomic_thread_fence(memory_order_seq_cst);
+        int64_t start = monotonic_ns();
+        write32(control + START, (SG_SWEEPS << 16) | SG_SEGMENTS | (mps >= 256 ? 1U << 8 : 0));
+        while (le32toh(__atomic_load_n(marker, __ATOMIC_ACQUIRE)) != expected_marker) {
+            if (monotonic_ns() - start > INT64_C(2000000000)) {
+                fprintf(stderr, "Scatter DMA timed out, status 0x%08" PRIx32 "\n",
+                        read32(control + STATUS));
+                exit(EXIT_FAILURE);
+            }
+        }
+        int64_t elapsed = monotonic_ns() - start;
+        if (read32(control + STATUS) != 2 || read32(control + COMPLETED) != SG_SEGMENTS * SG_SWEEPS)
+            die("Scatter DMA completion status or descriptor count does not match");
+        for (unsigned index = 0; index < SG_SEGMENTS; index++) {
+            const uint32_t *buffer = (uint32_t *)((char *)memory + index * (size_t)SG_STRIDE);
+            unsigned words = (SG_MAX_BYTES >> (index & 1)) / 4;
+            for (unsigned word = 0; word < SG_STRIDE / 4; word++) {
+                uint32_t expected = word < words ? seed ^ (index << 24) ^ ((SG_SWEEPS - 1) << 16) ^ word
+                                                 : guard_word;
+                if (le32toh(buffer[word]) != expected) {
+                    fprintf(stderr, "Scatter DMA mismatch segment=%u offset=0x%x "
+                            "expected=%08" PRIx32 " actual=%08" PRIx32 "\n",
+                            index, word * 4, expected, le32toh(buffer[word]));
+                    exit(EXIT_FAILURE);
+                }
+            }
+        }
+        for (unsigned word = 1; word < SG_PAGE / 4; word++) {
+            if (le32toh(marker[word]) != guard_word)
+                die("Scatter DMA modified a marker guard word");
+        }
+        size_t transferred = total * SG_SWEEPS;
+        double gbps = (double)transferred / elapsed;
+        double efficiency = 100.0 * gbps / encoded_gbps;
+        target_met &= efficiency >= 80.0;
+        printf("HAWKEYE_SG_C2H trial=%u descriptors=%u sweeps=%u bytes=%zu elapsed_ns=%" PRId64
+               " GB_s=%.6f efficiency_pct=%.3f integrity=PASS\n",
+               trial + 1, SG_SEGMENTS, SG_SWEEPS, transferred, elapsed, gbps, efficiency);
+    }
+    if (!target_met)
+        die("Scatter DMA integrity passed, but the 80% target was missed in at least one trial");
+    puts("HAWKEYE_SG_C2H_80_PERCENT_PASS");
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 2)
-        die("Usage: dma_smoke DOMAIN:BUS:SLOT.FUNCTION");
+    bool scatter = argc == 3 && !strcmp(argv[1], "--sg-write");
+    bool native = scatter || (argc == 3 && !strcmp(argv[1], "--native"));
+    if (argc != 2 && !native)
+        die("Usage: dma_smoke [--native|--sg-write] DOMAIN:BUS:SLOT.FUNCTION");
     int container = open("/dev/vfio/vfio", O_RDWR | O_CLOEXEC);
     if (container < 0)
         sysdie("Open VFIO container");
     if (ioctl(container, VFIO_GET_API_VERSION) != VFIO_API_VERSION ||
         ioctl(container, VFIO_CHECK_EXTENSION, VFIO_TYPE1_IOMMU) <= 0)
         die("The Linux VFIO Type 1 IOMMU API is required");
-    device = open_endpoint(argv[1], container);
+    device = open_endpoint(argv[argc - 1], container);
     config_base = region(VFIO_PCI_CONFIG_REGION_INDEX, 64);
-    if (read32(config_base) != UINT32_C(0xe0011172))
-        die("Expected the HawkEye 1172:e001 DMA image");
+    uint32_t expected_id = native ? UINT32_C(0xa1491172) : UINT32_C(0xe0011172);
+    if (read32(config_base) != expected_id)
+        die(native ? "Expected the HawkEye 1172:a149 native DMA image" :
+                     "Expected the HawkEye 1172:e001 DMA image");
     uint64_t control = region(BAR_CONTROL, 0x200);
-    uint64_t scratch = region(BAR_MEMORY, 2 * DATA_BYTES);
+    uint64_t scratch = native ? 0 : region(BAR_MEMORY, 2 * DATA_BYTES);
 
-    void *memory = mmap(NULL, MAPPING_BYTES, PROT_READ | PROT_WRITE,
+    size_t mapping_bytes = scatter ? SG_MAPPING : MAPPING_BYTES;
+    void *memory = mmap(NULL, mapping_bytes, PROT_READ | PROT_WRITE,
                         MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (memory == MAP_FAILED)
         sysdie("Allocate DMA test buffers");
+    uint64_t test_iova = native ? UINT64_C(0x100000000) : iova;
     struct vfio_iommu_type1_dma_map map = {
-        .argsz = sizeof(map), .flags = VFIO_DMA_MAP_FLAG_READ | VFIO_DMA_MAP_FLAG_WRITE,
-        .vaddr = (uintptr_t)memory, .iova = iova, .size = MAPPING_BYTES,
+        .argsz = sizeof(map), .flags = VFIO_DMA_MAP_FLAG_WRITE |
+                                     (scatter ? 0 : VFIO_DMA_MAP_FLAG_READ),
+        .vaddr = (uintptr_t)memory, .iova = test_iova, .size = mapping_bytes,
     };
     if (ioctl(container, VFIO_IOMMU_MAP_DMA, &map) < 0)
         sysdie("Map VFIO DMA buffers");
@@ -241,15 +394,24 @@ int main(int argc, char **argv)
     command_changed = true;
     if (pwrite(device, &command, sizeof(command), config_base + PCI_COMMAND) != sizeof(command))
         sysdie("Enable PCI memory decoding");
-    if ((read32(control + RD_CSR + LAST_DESC) & 0xff) != 0xff ||
-        (read32(control + WR_CSR + LAST_DESC) & 0xff) != 0xff)
-        die("DMA queues are not at reset. Reload the test SOF.");
-
-    arm(control + RD_CSR, iova + H2C_TABLE, RD_FIFO);
-    arm(control + WR_CSR, iova + C2H_TABLE, WR_FIFO);
+    if (!native) {
+        if ((read32(control + RD_CSR + LAST_DESC) & 0xff) != 0xff ||
+            (read32(control + WR_CSR + LAST_DESC) & 0xff) != 0xff)
+            die("DMA queues are not at reset. Reload the test SOF.");
+        arm(control + RD_CSR, iova + H2C_TABLE, RD_FIFO);
+        arm(control + WR_CSR, iova + C2H_TABLE, WR_FIFO);
+    }
     command = htole16(original_command | PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER);
     if (pwrite(device, &command, sizeof(command), config_base + PCI_COMMAND) != sizeof(command))
         sysdie("Enable PCI bus mastering");
+    if (scatter) {
+        test_sg_write(memory, control, test_iova);
+        return EXIT_SUCCESS;
+    }
+    if (native) {
+        test_native(memory, control, test_iova);
+        return EXIT_SUCCESS;
+    }
     test_phase(memory, control, scratch, 0, true, false);
     test_phase(memory, control, scratch, 0, false, true);
     test_phase(memory, control, scratch, BLOCKS, true, true);

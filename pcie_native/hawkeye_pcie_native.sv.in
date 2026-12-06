@@ -1,0 +1,74 @@
+module hawkeye_pcie_native (
+    input  wire clk_125m,
+    input  wire pcie_refclk, pcie_perst,
+    input  wire [7:0] pcie_rx,
+    output wire [7:0] pcie_tx
+);
+    wire core_clk, phy_locked, hip_reset, clear_stream, link_up;
+    wire [4:0] ltssm;
+    wire [3:0] lane_count;
+    wire [1:0] pipe_rate;
+    wire tx_valid, tx_ready, tx_sop, tx_eop, rx_valid, rx_sop, rx_eop, rx_error;
+    wire [1:0] tx_empty;
+    wire [255:0] tx_data, rx_data;
+    wire [7:0] rx_bar;
+    wire [3:0] cfg_address;
+    wire [31:0] cfg_value;
+
+    native_hip endpoint (
+@PORTS@
+    );
+
+    logic reset, link_up_sync;
+    logic [3:0] cfg_address_sample, cfg_address_prev;
+    logic [31:0] cfg_value_sample, cfg_value_prev;
+    logic config_valid, bus_master;
+    logic [15:0] requester_id;
+    always_ff @(posedge core_clk) begin
+        reset <= hip_reset || clear_stream;
+        link_up_sync <= link_up;
+        cfg_address_sample <= cfg_address;
+        cfg_value_sample <= cfg_value;
+        cfg_address_prev <= cfg_address_sample;
+        cfg_value_prev <= cfg_value_sample;
+        if (reset || !link_up_sync) begin
+            config_valid <= 1'b0;
+            bus_master <= 1'b0;
+            requester_id <= '0;
+        end else if (cfg_address_sample == cfg_address_prev && cfg_value_sample == cfg_value_prev) begin
+            case (cfg_address_sample)
+                4'h3: bus_master <= cfg_value_sample[10];
+                4'hf: begin
+                    requester_id <= {cfg_value_sample[12:0], 3'b000};
+                    config_valid <= 1'b1;
+                end
+                default: begin end
+            endcase
+        end
+    end
+
+    native_dma application (
+        .clk(core_clk), .reset(reset), .link_up(link_up_sync), .bus_master(bus_master),
+        .config_valid(config_valid), .requester_id(requester_id),
+        .rx_valid(rx_valid), .rx_sop(rx_sop), .rx_eop(rx_eop), .rx_error(rx_error),
+        .rx_bar(rx_bar), .rx_data(rx_data), .tx_ready(tx_ready), .tx_valid(tx_valid),
+        .tx_data(tx_data), .tx_empty(tx_empty), .tx_sop(tx_sop), .tx_eop(tx_eop)
+    );
+
+    wire tck, tdi, capture_dr, shift_dr, instruction;
+    (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION \"FORCED IF ASYNCHRONOUS\"" *)
+    logic [14:0] status_meta = '0, status_sync = '0;
+    logic [31:0] response = '0;
+    always_ff @(posedge tck) begin
+        status_meta <= {pcie_perst, link_up, pipe_rate == 2'b11, !reset, pipe_rate, lane_count, ltssm};
+        status_sync <= status_meta;
+        if (capture_dr)
+            response <= instruction ? {17'b0, status_sync} : 32'h48455043;
+        else if (shift_dr)
+            response <= {tdi, response[31:1]};
+    end
+    sld_virtual_jtag #(.sld_auto_instance_index("NO"), .sld_instance_index(0), .sld_ir_width(1)) jtag (
+        .tck(tck), .tdi(tdi), .tdo(response[0]), .ir_in(instruction), .ir_out(1'b0),
+        .virtual_state_cdr(capture_dr), .virtual_state_sdr(shift_dr)
+    );
+endmodule
