@@ -1,6 +1,7 @@
 """Prepare a Quartus project with both HawkEye DDR4 traffic generators."""
 
 import argparse
+import os
 from pathlib import Path
 import re
 import shutil
@@ -38,6 +39,15 @@ for path in sorted(
         target.write_bytes(data)
 
 qsf = (b / 'ed_synth.qsf').read_text()
+# Keep the generated project usable from both a container and the host GUI.
+shared_root = Path(__file__).resolve().parent.parent
+relative_root = Path(os.path.relpath(shared_root, out)).as_posix()
+qsf = re.sub(
+    r'(?m)^(set_global_assignment -name SYSTEMVERILOG_FILE )"[^"\n]*/'
+    r'(clockchip_probe/(?:clockchip_probe|i2c_read_byte)\.sv|ddr4_probe/native_memory_test\.sv)"$',
+    lambda match: f'{match[1]}"{relative_root}/{match[2]}"',
+    qsf,
+)
 qsf = qsf.replace('TOP_LEVEL_ENTITY hawkeye_memory_test', 'TOP_LEVEL_ENTITY hawkeye_dual_memory')
 qsf = qsf.replace('SYSTEMVERILOG_FILE hawkeye_memory_test.sv', 'SYSTEMVERILOG_FILE hawkeye_dual_memory.sv')
 board_sdc = 'set_global_assignment -name SDC_FILE hawkeye_clocks.sdc\n'
