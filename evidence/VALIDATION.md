@@ -28,7 +28,13 @@ applies to the tested board, memory geometry and conditions.
   `sfp_gck0_156`, and DDR4-2400T projects. Worst setup/hold slack was
   +5.264/+0.022 ns, +0.918/+0.016 ns, and +0.057/+0.017 ns respectively.
   The DDR4-2400T rebuild retained the Report DDR external timing violations.
-- The PCIe BAR2 PIO project regenerated with its 5B23 wrapper and QSF.
+- The DDR4-1600 project and PCIe BAR2 PIO project regenerated with their
+  5B23 wrappers and assignments.
+- The Gen3 ×8 PCIe DMA project ran through Fitter and Assembler and emitted
+  a SOF. It used 12,940 of 183,590 ALMs, 23,416 registers and 51 M20Ks.
+  TimeQuest reported −0.063 ns setup slack on the core clock and +0.018 ns
+  hold slack. The generated PCIe SDC also reported unmatched clock
+  assignments. Physical DMA testing and timing closure are pending.
 - The checked-in SFP frame testbench passed in Icarus Verilog. The native DDR4
   stress testbench passed at 256-bit and 512-bit widths with clean data and
   detected the injected data corruption at each width.

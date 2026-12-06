@@ -7,6 +7,11 @@ Designer system. The generator migrates the installed Arria 10
 assignments and JTAG link monitor. BAR0 controls the DMA descriptor engine.
 BAR4 accesses 32 KiB of dual-port on-chip RAM. The device ID is `1172:e001`.
 
+The reference fit produced a SOF with 12,940 ALMs and 51 M20Ks. The
+configured Gen3 ×8 DMA example is a bring-up baseline with a −63 ps setup
+violation and warnings in the generated PCIe clock constraints. See the
+[validation record](../evidence/VALIDATION.md).
+
 ## DMA smoke test
 
 1. Compile the project and program the SOF into SRAM. Then enumerate or
