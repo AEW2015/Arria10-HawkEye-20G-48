@@ -15,12 +15,12 @@ in Quartus, choose the named revision if applicable, and use
 
 | Example | Prepare | Quartus project |
 | --- | --- | --- |
-| Si5338 identification and volatile profile programming | `./scripts/prepare.sh clock` | [clockchip_probe.qpf](clockchip_probe/clockchip_probe.qpf) |
-| Two-cage SFP+ electrical loopback | `./scripts/prepare.sh sfp` | [sfp_fabric_probe.qpf](sfp_fabric_probe/sfp_fabric_probe.qpf), revision **sfp_gck0_156** |
-| Dual-bank DDR4-1600 full-span stress | `./scripts/prepare.sh ddr4-1600` | Generated **ed_synth.qpf** |
-| Dual-bank DDR4-2400T full-span stress | `./scripts/prepare.sh ddr4-2400t` | Generated **ed_synth.qpf**, seed 3 |
-| Gen3 ×8 PCIe DMA with on-chip memory | `./scripts/prepare.sh pcie-dma` | Generated **hawkeye_pcie.qpf**, with **hawkeye_dma.qsys** for Platform Designer |
-| Gen3 ×8 PCIe BAR2 PIO diagnostic | `./scripts/prepare.sh pcie-pio` | Generated **hawkeye_pcie.qpf**, with **hawkeye_pio.qsys** for Platform Designer |
+| [Si5338 programming](clockchip_probe/README.md) | `./scripts/prepare.sh clock` | [clockchip_probe.qpf](clockchip_probe/clockchip_probe.qpf) |
+| [Two-cage SFP+ electrical loopback](sfp_fabric_probe/README.md) | `./scripts/prepare.sh sfp` | [sfp_fabric_probe.qpf](sfp_fabric_probe/sfp_fabric_probe.qpf), revision **sfp_gck0_156** |
+| [Dual-bank DDR4-1600 full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-1600` | Generated **ed_synth.qpf** |
+| [Dual-bank DDR4-2400T full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-2400t` | Generated **ed_synth.qpf**, seed 3 |
+| [Gen3 ×8 PCIe DMA with on-chip memory](pcie_probe/README.md#dma-smoke-test) | `./scripts/prepare.sh pcie-dma` | Generated **hawkeye_pcie.qpf**, with **hawkeye_dma.qsys** for Platform Designer |
+| [Gen3 ×8 PCIe BAR2 PIO diagnostic](pcie_probe/README.md#pio-diagnostic) | `./scripts/prepare.sh pcie-pio` | Generated **hawkeye_pcie.qpf**, with **hawkeye_pio.qsys** for Platform Designer |
 
 For a new Platform Designer project, add the `board/` directory to its IP
 search path and select **Gidel HawkEye-20G-480 (5B23)** in **IP Catalog →
@@ -29,6 +29,26 @@ The [board XML](board/hawkeye_5b23_board.xml) identifies the part. The example
 QSFs, the [board net locations](board/hawkeye_5b23_locations.qsf), and the
 [DDR4 fitted pin map](ddr4_probe/2400t-reference-pins.csv) provide the physical
 assignments. [Altera Board Catalog documentation](https://docs.altera.com/r/docs/683609/26.1/quartus-prime-pro-edition-user-guide-platform-designer/creating-a-new-board-file)
+
+## Board clock paths
+
+```mermaid
+flowchart LR
+    IN3["25 MHz reference at IN3"] --> SI["Si5338A"]
+    SI -->|"CLK1 · 156.25 MHz"| GCK["Arria 10 Gck0<br/>W24/W23"]
+    GCK --> PHY["ATX PLL and 10GBASE-R PHYs"]
+    PHY --> SFP["SFP+ loopbacks<br/>J17 and J18"]
+    SI -->|"CLK3 · 200 or 300 MHz"| L3["Arria 10 L3<br/>Bank B EMIF reference"]
+    L3 --> B["DDR4 Bank B<br/>SO-DIMM"]
+    AA16["125 MHz board clock<br/>Arria 10 AA16"] --> PLL["FPGA I/O PLL"]
+    PLL -->|"200 or 300 MHz"| FB["PCB feedback<br/>E15 output to D15 input"]
+    FB --> A["DDR4 Bank A<br/>Onboard memory"]
+```
+
+The DDR4-1600 profile uses 200 MHz at the EMIF reference inputs. The
+DDR4-2400T profile uses 300 MHz. These are FPGA reference frequencies. The
+EMIF PHYs drive the corresponding DRAM CK signals. See the
+[5B23 clock and pin references](board/README.md) for destination checks.
 
 ## Run the tests
 

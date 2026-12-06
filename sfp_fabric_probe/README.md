@@ -3,6 +3,8 @@
 The `sfp_gck0_156` revision uses Si5338 CLK1 at 156.25 MHz for both
 10GBASE-R ports. CLK1 reaches the Arria 10 dedicated reference pair at
 W24/W23, and the ATX FREF tap feeds the XGMII clock and reference counter.
+See the [board clock diagram](../README.md#board-clock-paths) and the
+[standalone Si5338 project](../clockchip_probe/README.md).
 
 Run `./scripts/prepare.sh sfp` from the repository root. Open
 `sfp_fabric_probe.qpf`, choose revision **sfp_gck0_156** and compile.
