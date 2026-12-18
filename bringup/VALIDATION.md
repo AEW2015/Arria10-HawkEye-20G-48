@@ -6,7 +6,7 @@ On December 18, 2026, openFPGALoader programmed `clock.svf` in about 190 seconds
 
 At 23:49:40 UTC the corrected checks verified the same image in place. JTAG returned IDCODE `02E240DD`, USERCODE `153B8566` and signature `48454350`. Both fresh Si5338 register 2 reads matched `0x26` in the low six bits. The clock check passed. PCIe was **NOT_APPLICABLE** for this image. The original failure and the recovery were logged separately. No driver, rescan, reboot or additional FPGA load was used in recovery.
 
-The next transfer's idle slot check was also verified. The transfer itself and the DDR and SFP+ transitions through this retained-width state have only been exercised with simulated data in this patch.
+The [saved clock and DDR4 results](captures/clock-ddr1600.json) include the successful retry and the subsequent DDR4-1600 run. The clock retry took about one second. The DDR4-1600 SVF verified 4,096 MiB on bank A and 16,384 MiB on bank B across four patterns. Both returned status 0xE5. The Si5338 settings were restored and the retained-width check passed with DDR4-1600 still resident at 23:55:44 UTC. These measurements do not establish a new DMA rate or a test of the 2400T or SFP+ SVFs.
 
 ## v1.5.0 programmer selection and independent tests
 

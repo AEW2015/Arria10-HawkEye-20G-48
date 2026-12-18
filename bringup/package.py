@@ -41,6 +41,7 @@ KIT = (
     "test_pcie.py", "test_pio.py", "test_host_test.py", "test_ddr_log.py",
     "test_scatter_log.py", "test_sfp_log.py", "test_vendor_bandwidth.py",
     "captures/measurements.json",
+    "captures/clock-ddr1600.json",
     "captures/ddr1600.txt", "captures/ddr2400t.txt", "captures/sfp.txt", "captures/pio.json",
 )
 # Retain the sibling directories used by Tcl's relative source commands.
