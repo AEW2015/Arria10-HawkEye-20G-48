@@ -28,7 +28,7 @@ class TestProgrammers(unittest.TestCase):
         self.addCleanup(self.scope.stop)
         self.version = self.start(patch.object(p.subprocess, "run", side_effect=self.probe))
         self.answer = self.start(patch("builtins.input", side_effect=AssertionError("unexpected prompt")))
-        self.start(patch("builtins.print"))
+        self.output = self.start(patch("builtins.print"))
         self.start(patch.object(p, "RUNTIME", self.runtime))
 
     def start(self, scoped):
@@ -53,31 +53,69 @@ class TestProgrammers(unittest.TestCase):
         self.assertEqual(cmd[1:], [flag])
         return subprocess.CompletedProcess(cmd, 0, stdout=version)
 
-    def test_both_always_ask_and_preserve_symlinks(self):
-        self.tool(self.first, "openFPGALoader")
+    def test_both_auto_select_open_loader_and_preserve_symlinks(self):
+        loader = self.tool(self.first, "openFPGALoader")
         self.tool(self.bin, "openFPGALoader")
         wrapper = self.tool(self.bin, "quartus_farm")
         for name in ("quartus_pgm", "jtagconfig", "quartus_stp"):
             (self.bin / name).symlink_to(wrapper)
             self.tool(self.altera, name)
-        self.answer.side_effect = ["wrong", "1", "2", "QuArTuS", "openFPGALoader", "quartus_pgm"]
-        for loader, ext in (("quartus", ".sof"), ("openFPGALoader", ".svf"),
-                            ("quartus", ".sof"), ("openFPGALoader", ".svf"), ("quartus", ".sof")):
-            config = p.choose()
-            self.assertEqual(config["preferred"], loader)
-            self.assertEqual(config["paths"]["openFPGALoader"], str(self.first / "openFPGALoader"))
-            self.assertEqual(config["paths"]["quartus_pgm"], str(self.bin / "quartus_pgm"))
-            self.assertEqual(os.environ["PATH"], str(self.first))
-            for name in p.DESIGNS:
-                self.assertEqual(p.select(config, name), name + ext)
-        self.assertEqual(self.answer.call_count, 6)
-        self.assertEqual(self.version.call_count, 10)
+        config = p.choose()
+        self.assertEqual(config["preferred"], "openFPGALoader")
+        self.assertEqual(config["paths"]["openFPGALoader"], str(loader))
+        self.assertEqual(config["paths"]["quartus_pgm"], str(self.bin / "quartus_pgm"))
+        self.assertEqual(os.environ["PATH"], str(self.first))
+        self.assertEqual(self.version.call_count, 2)
+        self.output.assert_any_call(f"Found openFPGALoader 0.13.1 at {loader}")
+        self.output.assert_any_call(f"Found quartus_pgm 25.1std.0 at {self.bin / 'quartus_pgm'}")
+        self.output.assert_any_call(f"Selected openFPGALoader at {loader} for programming.")
+        self.assertEqual(p.choose("  ", "")["preferred"], "openFPGALoader")
+        self.answer.assert_not_called()
         p.apply(json.loads(json.dumps(config, sort_keys=True)))
         for name, value in config["paths"].items():
             self.assertEqual(shutil.which(name), value)
         previous = os.environ["PATH"]
         p.apply(config)
         self.assertEqual(os.environ["PATH"], previous)
+
+    def test_explicit_programmer_name(self):
+        for tool in p.LOADERS.values():
+            self.tool(self.first, tool)
+        for name, preferred, ext in [("1", "quartus", ".sof"), ("QuArTuS", "quartus", ".sof"),
+                                     ("quartus_pgm", "quartus", ".sof"), ("2", "openFPGALoader", ".svf"),
+                                     ("openFPGALoader", "openFPGALoader", ".svf")]:
+            config = p.choose(preferred=name)
+            self.assertEqual(config["preferred"], preferred)
+            for design in p.DESIGNS:
+                self.assertEqual(p.select(config, design), design + ext)
+        self.answer.assert_not_called()
+
+    def test_explicit_path_beats_path_search(self):
+        for folder in (self.first, self.bin):
+            for name in p.TOOLS:
+                self.tool(folder, name)
+        explicit = p.choose(tool_path=self.bin / "quartus_pgm")
+        self.assertEqual(explicit["preferred"], "quartus")
+        self.assertEqual(p.choose(tool_path=str(self.bin))["preferred"], "openFPGALoader")
+        choice = p.choose("Quartus", self.bin)
+        self.assertEqual(choice["preferred"], "quartus")
+        self.assertEqual(os.environ["PATH"], str(self.first))
+        p.apply(choice)
+        for name in p.TOOLS:
+            self.assertEqual(shutil.which(name), str(self.bin / name))
+        self.answer.assert_not_called()
+
+    def test_no_silent_fallback_for_invalid_overrides(self):
+        loader = self.tool(self.first, "openFPGALoader")
+        with self.assertRaises(ValueError):
+            p.choose("unsupported")
+        with self.assertRaises(ValueError):
+            p.choose("quartus")
+        with self.assertRaises(ValueError):
+            p.choose("quartus", loader)
+        with self.assertRaises(ValueError):
+            p.choose(tool_path=self.root / "missing" / "openFPGALoader")
+        self.answer.assert_not_called()
 
     def test_only_quartus(self):
         path = self.tool(self.altera, "quartus_pgm")
@@ -99,13 +137,14 @@ class TestProgrammers(unittest.TestCase):
         other = self.tool(manual, "other")
         self.tool(manual, "jtagconfig")
         loader = self.tool(manual, "quartus_pgm")
-        self.answer.side_effect = [str(other), str(loader), str(manual), "2"]
+        self.answer.side_effect = [str(other), str(loader), str(manual)]
         choice = p.choose()
         self.assertEqual(choice["paths"]["jtagconfig"], str(manual / "jtagconfig"))
         self.assertEqual(choice["preferred"], "quartus")
         self.tool(manual, "openFPGALoader")
         self.assertEqual(p.choose()["preferred"], "openFPGALoader")
         self.assertEqual(self.version.call_count, 3)
+        self.assertEqual(self.answer.call_count, 3)
 
     def test_bad_versions_fall_through_and_cancel(self):
         self.tool(self.first, "openFPGALoader")

@@ -137,7 +137,7 @@ def program_pcie(name, fd):
 
 
 def peripheral(name, fd, row):
-    """The caller must restore native SRAM after the temporary clocks are safe."""
+    """Leave the selected design resident after unwinding any temporary clocks."""
     design = name.split(".")[0]
     if design not in ("clock", "ddr1600", "ddr2400t", "sfp"):
         raise ValueError("Expected a clock, memory or SFP+ design")

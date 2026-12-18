@@ -9,7 +9,8 @@ import subprocess
 
 RUNTIME = Path(__file__).resolve().parent.parent / "runtime"
 LOADERS = {"quartus": "quartus_pgm", "openFPGALoader": "openFPGALoader"}
-TOOLS = (*LOADERS.values(), "jtagconfig", "quartus_stp")
+PROBES = ("jtagconfig", "quartus_stp")
+TOOLS = (*LOADERS.values(), *PROBES)
 DESIGNS = ("clock", "ddr1600", "ddr2400t", "pcie-pio", "pcie-dma", "pcie-native", "sfp", "native")
 
 
@@ -46,18 +47,50 @@ def _scan(directory, paths, names=TOOLS):
             if not version:
                 continue
             print(f"Found {name} {version} at {path}")
+        else:
+            print(f"Found {name} at {path}")
         # Farm launchers use argv[0] to select a tool. Keep the symlink's name.
         paths[name] = str(path)
 
 
-def choose():
-    """Return JSON-compatible settings without changing PATH or accessing hardware."""
+def _manual(raw, requested):
+    path = Path(raw).expanduser().absolute()
+    if os.pathsep in str(path):
+        raise ValueError("A PATH entry cannot contain " + os.pathsep)
     paths = {}
+    if path.is_dir():
+        _scan(path, paths)
+    elif path.name in LOADERS.values():
+        _scan(path.parent, paths, (path.name, *PROBES))
+    else:
+        raise ValueError("Use a bin directory or the quartus_pgm or openFPGALoader executable.")
+    if requested and LOADERS[requested] not in paths:
+        raise ValueError(f"Cannot use {LOADERS[requested]} at {path}. Check tool_path.")
+    if not any(name in paths for name in LOADERS.values()):
+        raise ValueError(f"No working programmer at {path}. Check tool_path.")
+    return paths
+
+
+def choose(preferred=None, tool_path=None):
+    """Prefer openFPGALoader, then Quartus. Explicit choices must work as given.
+
+    tool_path may point to an executable or a directory. Discovery leaves PATH
+    intact until a worker calls apply() and never opens the JTAG cable.
+    """
+    key = str(preferred or "").strip().casefold()
+    choices = {"1": "quartus", "quartus": "quartus", "quartus_pgm": "quartus",
+               "quartus programmer": "quartus", "2": "openFPGALoader",
+               "openfpgaloader": "openFPGALoader", "": None, "auto": None}
+    if key not in choices:
+        raise ValueError("Set preferred to openFPGALoader, Quartus or leave it blank.")
+    requested = choices[key]
+    raw = str(tool_path or "").strip()
+    paths = _manual(raw, requested) if raw else {}
     dirs = [Path(d) for d in os.environ.get("PATH", "").split(os.pathsep)
             if os.path.isabs(d)]
     dirs += [RUNTIME / "bin", RUNTIME / "altera/quartus/bin"]
     for directory in dict.fromkeys(dirs):
-        _scan(directory, paths)
+        _scan(directory, paths, PROBES if raw else TOOLS)
 
     while not any(name in paths for name in LOADERS.values()):
         raw = input("No programmer found. Enter a quartus_pgm or openFPGALoader path "
@@ -65,35 +98,16 @@ def choose():
         if not raw:
             raise RuntimeError("Cancelled before opening the cable.")
         try:
-            path = Path(raw).expanduser().absolute()
-            if os.pathsep in str(path):
-                raise ValueError("A PATH entry cannot contain " + os.pathsep)
-            if path.is_dir():
-                _scan(path, paths)
-            elif path.name in LOADERS.values():
-                _scan(path.parent, paths, (path.name, "jtagconfig", "quartus_stp"))
-            else:
-                print("Use the executable name quartus_pgm or openFPGALoader.")
+            paths.update(_manual(raw, requested))
         except (OSError, ValueError, RuntimeError) as exc:
             print("Cannot use that path.", exc)
 
-    available = [key for key, name in LOADERS.items() if name in paths]
-    if len(available) == 2:
-        choices = {"1": "quartus", "quartus": "quartus", "quartus_pgm": "quartus",
-                   "quartus programmer": "quartus", "2": "openFPGALoader",
-                   "openfpgaloader": "openFPGALoader"}
-        while True:
-            answer = input("Choose one programmer for all loads. "
-                           "1 = Quartus (.sof), 2 = openFPGALoader (.svf). "
-                           "Enter a number or name. ").strip().casefold()
-            if answer in choices:
-                preferred = choices[answer]
-                break
-            print("Enter 1, 2, Quartus or openFPGALoader.")
-    else:
-        preferred = available[0]
-    print("Selected", LOADERS[preferred], "for programming.")
-    return {"preferred": preferred, "paths": paths}
+    selected = requested or ("openFPGALoader" if "openFPGALoader" in paths else "quartus")
+    loader = LOADERS[selected]
+    if loader not in paths:
+        raise ValueError(f"{loader} unavailable. Set tool_path or clear preferred to select automatically.")
+    print(f"Selected {loader} at {paths[loader]} for programming.")
+    return {"preferred": selected, "paths": paths}
 
 
 def apply(config):
