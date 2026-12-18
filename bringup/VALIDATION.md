@@ -1,5 +1,13 @@
 # HawkEye bring-up validation
 
+## v1.5.1 · Clock test on the reference board
+
+On December 18, 2026, openFPGALoader programmed `clock.svf` in about 190 seconds. Both clock reads completed. The v1.5.0 worker then reported **HOLD** because the Intel port retained a width of ×8 at 2.5 GT/s. Linux still listed the disabled, unbound endpoint with an all-ones configuration header, width 63 and speed unknown.
+
+At 23:49:40 UTC the corrected checks verified the same image in place. JTAG returned IDCODE `02E240DD`, USERCODE `153B8566` and signature `48454350`. Both fresh Si5338 register 2 reads matched `0x26` in the low six bits. The clock check passed. PCIe was **NOT_APPLICABLE** for this image. The original failure and the recovery were logged separately. No driver, rescan, reboot or additional FPGA load was used in recovery.
+
+The next transfer's idle slot check was also verified. The transfer itself and the DDR and SFP+ transitions through this retained-width state have only been exercised with simulated data in this patch.
+
 ## v1.5.0 programmer selection and independent tests
 
 The release includes paired files for each design. The SOFs, clock.svf and native.svf are unchanged from v1.4.0. Six new SVFs were generated and checked using the [conversion script](prepare_images.py). Do not interpret the original SOF results as measurements of those new SVFs.

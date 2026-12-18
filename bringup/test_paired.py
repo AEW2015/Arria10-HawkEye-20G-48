@@ -2,6 +2,8 @@
 from contextlib import ExitStack
 from hashlib import sha256
 from pathlib import Path
+import shutil
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -127,6 +129,80 @@ class Paired(unittest.TestCase):
                 other = design + (".sof" if fmt == "svf" else ".svf")
                 self.assertRaises(ValueError, api.load, other, FD)
         self.cable.assert_not_called()
+
+    def test_resident_svf_uses_only_id_and_usercode_comparisons(self):
+        self.select("openFPGALoader")
+        attempts = []
+
+        def compare(path, cable, pass_fds):
+            self.assertEqual((cable, pass_fds), (CABLE, (FD,)))
+            attempts.append(path.read_text())
+            if len(attempts) < 4:
+                raise api.hw.CheckFailed("TDO mismatch")
+
+        self.play.side_effect = compare
+        self.assertEqual(api.resident_peripheral(FD), "sfp")
+        self.assertEqual(attempts, [
+            api.hw.START + "SIR 10 TDI (007);\n"
+            f"SDR 32 TDI (FFFFFFFF) TDO ({code}) MASK (FFFFFFFF);\n" + api.hw.END
+            for code in ("153B8566", "153381AF", "1532FF7F", "1542745A")
+        ])
+        self.stp.assert_not_called()
+        self.program.assert_not_called()
+        self.probe.assert_not_called()
+
+    def test_resident_svf_requires_match_and_stable_cable(self):
+        self.select("openFPGALoader")
+        self.play.side_effect = api.hw.CheckFailed("TDO mismatch")
+        self.assertRaises(api.hw.CheckFailed, api.resident_peripheral, FD)
+        self.assertEqual(self.play.call_count, 4)
+        self.play.side_effect = OSError("unplugged")
+        self.assertRaisesRegex(OSError, "unplugged", api.resident_peripheral, FD)
+        self.assertEqual(self.play.call_count, 5)
+        self.play.side_effect = None
+        self.cable.side_effect = [CABLE, ("1-2", 4)]
+        self.assertRaisesRegex(OSError, "changed", api.resident_peripheral, FD)
+
+    def test_resident_quartus_requires_one_known_peripheral(self):
+        self.select("quartus")
+        self.stp.side_effect = None
+        for name in ("clock", "ddr1600", "ddr2400t", "sfp"):
+            code = api.prepare_images.IMAGES[name][0]
+            self.stp.return_value = f"Info: Signal Tap\nHAWKEYE_USERCODE {code}\n"
+            self.assertEqual(api.resident_peripheral(FD), name)
+            self.stp.assert_called_with(quartus_probe.SCRIPT, ["usercode"], CABLE, FD)
+        for value in ("", "15407939", "153B8566A", "153B8566\nHAWKEYE_USERCODE 153B8566"):
+            self.stp.return_value = "HAWKEYE_USERCODE " + value
+            self.assertRaises(api.hw.CheckFailed, api.resident_peripheral, FD)
+        self.stp.return_value = "HAWKEYE_USERCODE 153B8566"
+        self.cable.side_effect = [CABLE, ("1-2", 8)]
+        self.assertRaisesRegex(OSError, "changed", api.resident_peripheral, FD)
+        self.play.assert_not_called()
+        self.program.assert_not_called()
+        self.probe.assert_not_called()
+        self.quartus.assert_not_called()
+
+    @unittest.skipUnless(shutil.which("tclsh"), "Tcl required for USERCODE simulation")
+    def test_tcl_usercode_reads_once_without_virtual_jtag(self):
+        # No virtual-JTAG or I2C command is defined in this simulated shell.
+        model = """
+package provide ::quartus::jtag 1.0
+unset -nocomplain ::env(HAWKEYE_JTAG_CABLE)
+proc get_hardware_names {} {return {mock}}
+proc get_device_names args {return {10AX048}}
+proc open_device args {}
+proc device_lock args {}
+proc device_unlock args {puts unlocked}
+proc close_device args {puts closed}
+proc device_ir_shift args {puts $args}
+proc device_dr_shift args {puts $args; return 153381af}
+set argv {usercode}
+"""
+        model += "if {[catch {source {" + str(quartus_probe.SCRIPT) + "}} msg]} {puts stderr $msg; exit 1}\n"
+        result = subprocess.run(["tclsh"], input=model, text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["-ir_value 7 -no_captured_ir_value", "-length 32 -value_in_hex",
+                                                       "HAWKEYE_USERCODE 153381AF", "unlocked", "closed"])
 
     def test_clock_and_native_use_selected_programmer_and_probe(self):
         self.fixtures()

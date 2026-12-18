@@ -1,14 +1,17 @@
-# Quartus-only readback of an already configured clock or native image.
-if {[llength $argv] != 3 || [lindex $argv 0] ni {clock native}} {
-    error "Expected clock|native USERCODE SIGNATURE"
+# Read a physical USERCODE, or verify the clock or native monitor.
+if {!([llength $argv] == 1 && [lindex $argv 0] eq "usercode") &&
+    !([llength $argv] == 3 && [lindex $argv 0] in {clock native})} {
+    error "Expected usercode or clock|native USERCODE SIGNATURE"
 }
 lassign $argv profile expected_user expected_sig
 set here [file dirname [info script]]
 set projects [file join $here projects]
 if {![file isdirectory $projects]} {set projects [file join $here ..]}
 source [file join $projects scripts jtag_cable.tcl]
-set ::clockchip_batch 1
-source [file join $projects clockchip_probe read_probe.tcl]
+if {$profile ne "usercode"} {
+    set ::clockchip_batch 1
+    source [file join $projects clockchip_probe read_probe.tcl]
+}
 
 set cable [hawkeye_cable]
 set devices [get_device_names -hardware_name $cable]
@@ -21,7 +24,14 @@ try {
     try {
         device_ir_shift -ir_value 7 -no_captured_ir_value
         set raw [device_dr_shift -length 32 -value_in_hex]
-        if {[scan $raw %x user] != 1 || $user != $expected_user} {
+        if {![regexp {^[0-9a-fA-F]{8}$} $raw] || [scan $raw %x user] != 1} {
+            error "Invalid HawkEye USERCODE $raw"
+        }
+        if {$profile eq "usercode"} {
+            puts [format "HAWKEYE_USERCODE %08X" $user]
+            return
+        }
+        if {$user != $expected_user} {
             error "Unexpected HawkEye USERCODE $raw"
         }
         set signature [shift_word [expr {$profile eq "clock" ? 1 : 0}] 0]

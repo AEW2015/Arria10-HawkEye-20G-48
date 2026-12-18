@@ -6,9 +6,9 @@ import tempfile
 import time
 
 if __package__:
-    from . import ddr_log, ddr_test, hawkeye as hw, interfaces, programmers, sfp_log
+    from . import ddr_log, ddr_test, hawkeye as hw, interfaces, prepare_images, programmers, sfp_log
 else:
-    import ddr_log, ddr_test, hawkeye as hw, interfaces, programmers, sfp_log
+    import ddr_log, ddr_test, hawkeye as hw, interfaces, prepare_images, programmers, sfp_log
 
 
 DIGESTS = {
@@ -69,6 +69,42 @@ def selected_file(design):
     if CONFIG is None:
         raise RuntimeError("Choose the programming tool before using the cable")
     return programmers.select(CONFIG, design)
+
+
+def resident_peripheral(fd):
+    """Identify an already loaded peripheral using only physical JTAG USERCODE."""
+    if CONFIG is None:
+        raise RuntimeError("Choose the programming tool before using the cable")
+    codes = {name: prepare_images.IMAGES[name][0] for name in ("clock", "ddr1600", "ddr2400t", "sfp")}
+    if len({v[0] for v in prepare_images.IMAGES.values()}) != len(prepare_images.IMAGES):
+        raise hw.CheckFailed("Ambiguous release USERCODE")
+    cable = hw.cable()
+    if CONFIG["preferred"] == "quartus":
+        script = Path(__file__).with_name("probe_native.tcl")
+        text = ddr_test.quartus_stp(script, ["usercode"], cable, fd)
+        if hw.cable() != cable:
+            raise OSError("USB-Blaster changed during USERCODE read")
+        rows = [s.strip() for s in text.splitlines() if s.strip().startswith("HAWKEYE_")]
+        for name, code in codes.items():
+            if rows == ["HAWKEYE_USERCODE " + code]:
+                return name
+    elif CONFIG["preferred"] == "openFPGALoader":
+        # SVF playback reports a comparison, so check each allowed value explicitly.
+        with tempfile.TemporaryDirectory(prefix="hawkeye-") as directory:
+            path = Path(directory) / "usercode.svf"
+            for name, code in codes.items():
+                path.write_text(hw.START + "SIR 10 TDI (007);\n"
+                                f"SDR 32 TDI (FFFFFFFF) TDO ({code}) MASK (FFFFFFFF);\n" + hw.END,
+                                encoding="ascii")
+                try:
+                    hw.play(path, cable, pass_fds=(fd,))
+                except hw.CheckFailed:
+                    continue
+                finally:
+                    if hw.cable() != cable:
+                        raise OSError("USB-Blaster changed during USERCODE read")
+                return name
+    raise hw.CheckFailed("Cannot verify a resident HawkEye peripheral USERCODE")
 
 
 def probe(profile, fd):
