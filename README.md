@@ -8,11 +8,11 @@ cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
 
 [Open the notebook with saved results](bringup/HawkEye.ipynb) to see the
 reference card's clock readings, DDR4 address ranges and timing margins,
-SFP+ loopback, PCIe windows and bandwidth calculations. The notebook shows
+PCIe windows and bandwidth calculations. The notebook shows
 the BAR0 failure alongside the passing checks and labels simulated rates.
 Its default **Run All** works offline.
 
-[Download v1.2.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0)
+[Download v1.3.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0)
 and follow the [installation and test guide](bringup/README.md).
 
 | Machine | Package | First check after installation |
@@ -22,14 +22,15 @@ and follow the [installation and test guide](bringup/README.md).
 | Either system without package installation | ZIP | `python3 hawkeye.py` or `python3 pcie.py --profile native` |
 
 All three packages include the two openFPGALoader bitstreams.
-The [release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0)
+The [release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0)
 also offers the clock probe and native PCIe design individually in
 `.svf` and Quartus `.sof` formats, with SHA-256 checksums.
 
 The default JTAG test preserves the running design. The optional Si5338
-and native PCIe SRAM tests each replace it. Keep the Gen3 ×8 target when
-the board is in the farm, even when a Pi supplies USB JTAG. The guide also
-covers single-lane tests with a Pi as the PCIe host.
+and native PCIe SRAM tests each replace it. The default PCIe check accepts a stable
+Gen3 ×1, ×2, ×4 or ×8 link and reports the negotiated width. Use
+`--link gen3x8` to require all eight lanes. SFP+ loopback is optional
+and appears at the end of the notebook.
 [Validation and limits](bringup/VALIDATION.md)
 
 ## Open in Quartus
@@ -44,13 +45,13 @@ in Quartus, choose the named revision if applicable, and use
 | Example | Prepare | Quartus project |
 | --- | --- | --- |
 | [Si5338 programming](clockchip_probe/README.md) | `./scripts/prepare.sh clock` | [clockchip_probe.qpf](clockchip_probe/clockchip_probe.qpf) |
-| [Two-cage SFP+ electrical loopback](sfp_fabric_probe/README.md) | `./scripts/prepare.sh sfp` | [sfp_fabric_probe.qpf](sfp_fabric_probe/sfp_fabric_probe.qpf), revision **sfp_gck0_156** |
 | [Dual-bank DDR4-1600 full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-1600` | Generated **ed_synth.qpf** |
 | [Dual-bank DDR4-2400T full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-2400t` | Generated **ed_synth.qpf**, seed 3 |
 | [Gen3 ×8 PCIe DMA with on-chip memory](pcie_probe/README.md#dma-smoke-test) | `./scripts/prepare.sh pcie-dma` | Generated **hawkeye_pcie.qpf**, with **hawkeye_dma.qsys** for Platform Designer |
 | [Gen3 ×8 PCIe native DMA smoke test](pcie_native/README.md) | `./scripts/prepare.sh pcie-native` | Generated **hawkeye_pcie_native.qpf** |
-| [Gen3 ×8 PCIe scatter DMA benchmark](pcie_native/README.md#scatter-dma-benchmark) | `./scripts/prepare.sh pcie-native-sg` | Generated **hawkeye_pcie_native.qpf** with the scatter engine |
+| [Gen3 PCIe scatter DMA benchmark](pcie_native/README.md#scatter-dma-benchmark) | `./scripts/prepare.sh pcie-native-sg` | Generated **hawkeye_pcie_native.qpf** with the scatter engine |
 | [Gen3 ×8 PCIe BAR2 PIO diagnostic](pcie_probe/README.md#pio-diagnostic) | `./scripts/prepare.sh pcie-pio` | Generated **hawkeye_pcie.qpf**, with **hawkeye_pio.qsys** for Platform Designer |
+| [Optional two-cage SFP+ electrical loopback](sfp_fabric_probe/README.md) | `./scripts/prepare.sh sfp` | [sfp_fabric_probe.qpf](sfp_fabric_probe/sfp_fabric_probe.qpf), revision **sfp_gck0_156** |
 
 For a new Platform Designer project, add the `board/` directory to its IP
 search path and select **Gidel HawkEye-20G-480 (5B23)** in **IP Catalog →
@@ -87,7 +88,7 @@ FPGA SRAM. With several cables visible, set `HAWKEYE_JTAG_CABLE` to the exact
 name shown by `jtagconfig`. A bench chain with one cable and one Arria 10 GX
 480 works without that variable.
 
-### Si5338 and SFP+
+### Si5338
 
 The 125 MHz board clock enters at AA16. The Si5338A responds at I²C `0x71`
 on H20/H21 and locks to the 25 MHz source at IN3. CLK1 feeds Gck0 at W24/W23.
@@ -96,27 +97,11 @@ during the [clock-input sweep](board/clock-input-sweep.csv).
 CLK2's destination is unresolved. The supplied
 profiles leave CLK0 and CLK2 disabled.
 
-1. Program the standalone clock SOF and read identity and status.
+Load the standalone clock SOF and read identity and status.
 
-   ```sh
-   quartus_stp -t clockchip_probe/read_clockchip.tcl
-   quartus_stp -t clockchip_probe/program_profile.tcl sfp
-   ```
-
-2. Insert electrical loopback modules in both cages, J17 and J18.
-   After the Si5338 reports lock and output-enable readback, program the
-   **sfp_gck0_156** SOF. The profile sets CLK1 to 156.25 MHz and CLK3
-   to 200 MHz. The volatile clock settings persist through an SRAM
-   reconfiguration and need reapplying after board power loss.
-
-   ```sh
-   quartus_stp -t sfp_fabric_probe/read_status.tcl
-   ```
-
-   Expect W24 near 156.25 MHz and `SIMULTANEOUS_LINK_GOOD_SAMPLES 50/50`.
-   Both testers check 10GBASE-R link and Ethernet frame data including FCS.
-   The [SFP+ guide](sfp_fabric_probe/README.md) also covers initializing
-   the clocks from the SFP+ image itself.
+```sh
+quartus_stp -t clockchip_probe/read_clockchip.tcl
+```
 
 ### DDR4
 
@@ -158,6 +143,33 @@ The native smoke and scatter images both enumerated as `1172:a149` at
 8 GT/s ×8 with 4 KiB assigned to BAR0. The validation host exposed zero
 IOMMU groups, so the DMA transfer tests and scatter bandwidth measurement
 remain open. [Hardware and simulation results](evidence/VALIDATION.md)
+
+### Optional SFP+ electrical loopback
+
+Skip this test if you do not have two loopbacks. The preceding tests
+have no SFP+ requirement. Before replacing a PCIe image, stop any active
+driver and DMA traffic.
+
+1. Reload the standalone clock SOF and set the SFP+ profile.
+
+   ```sh
+   quartus_stp -t clockchip_probe/program_profile.tcl sfp
+   ```
+
+2. Insert electrical loopback modules in both cages, J17 and J18.
+   After the Si5338 reports lock and output-enable readback, program the
+   **sfp_gck0_156** SOF. The profile sets CLK1 to 156.25 MHz and CLK3
+   to 200 MHz. The volatile clock settings persist through an SRAM
+   reconfiguration and need reapplying after board power loss.
+
+   ```sh
+   quartus_stp -t sfp_fabric_probe/read_status.tcl
+   ```
+
+   Expect W24 near 156.25 MHz and `SIMULTANEOUS_LINK_GOOD_SAMPLES 50/50`.
+   Both testers check 10GBASE-R link and Ethernet frame data including FCS.
+   The [SFP+ guide](sfp_fabric_probe/README.md) also covers initializing
+   the clocks from the SFP+ image itself.
 
 ## QuartusIQ MCP and skills
 

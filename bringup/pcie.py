@@ -18,7 +18,9 @@ PROFILES = {
     "pio": ("1172:a148", {2: 4096}),
     "dma": ("1172:e001", {0: 512, 4: 32768}),
 }
-LINKS = {"gen3x8": (8, 8), "gen2x1": (5, 1), "gen3x1": (8, 1)}
+GEN3_LINKS = {f"gen3x{width}": (8, width) for width in (1, 2, 4, 8)}
+LINKS = {**GEN3_LINKS, "gen2x1": (5, 1)}
+TARGETS = ("gen3", *LINKS)
 SCOPE = ("PCIe enumeration, link and BAR assignment only. PCI IDs can be shared "
          "by different images. No BAR access, DMA or image authentication.")
 
@@ -138,29 +140,36 @@ def inspect_endpoint(device, upstream, profile, report):
         problems.append(f"Expected {expected}, found {pci_id}")
         return
     report["profile"] = actual
-    before_link = len(problems)
-    target_speed, target_width = LINKS[report["link_target"]]
+    target = report["link_target"]
+    allowed = tuple(GEN3_LINKS) if target == "gen3" else (target,)
+    observed = []
     for path, prefix in ((device, ""), (port, "upstream_")):
         speed = (path / "current_link_speed").read_text().strip()
         width = int((path / "current_link_width").read_text())
         report[prefix + "speed"] = speed
         report[prefix + "width"] = width
-        if not re.fullmatch(rf"{target_speed}(?:\.0+)? GT/s(?: PCIe)?", speed) or width != target_width:
-            problems.append(f"{path.name} reports {speed} x{width}. Expected {target_speed} GT/s x{target_width}.")
-    report["link"] = "PASS" if len(problems) == before_link else "FAIL"
+        observed.append(next((name for name, (rate, lanes) in LINKS.items()
+                              if width == lanes and re.fullmatch(rf"{rate}(?:\.0+)? GT/s(?: PCIe)?", speed)), None))
+    if observed[0] == observed[1] and observed[0] in allowed:
+        report.update(link="PASS", link_actual=observed[0])
+    else:
+        report["link"] = "FAIL"
+        problems.append(f"Expected matching {' or '.join(allowed)} on both ends. "
+                        f"Endpoint reports {report['speed']} x{report['width']}, "
+                        f"upstream reports {report['upstream_speed']} x{report['upstream_width']}.")
     rows = (device / "resource").read_text().splitlines()
     windows = bridge_windows(port)
     report["bars"] = {f"BAR{i}": inspect_bar(i, size, rows, config, windows, problems)
                       for i, size in PROFILES[actual][1].items()}
 
 
-def check(bdf=None, upstream=None, profile=None, link="gen3x8"):
+def check(bdf=None, upstream=None, profile=None, link="gen3"):
     problems = []
     report = {"utc": datetime.now(timezone.utc).isoformat(), "scope": SCOPE,
               "kernel": os.uname().release, "link_target": link, "problems": problems}
     try:
         report["boot_id"] = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
-        if link not in LINKS:
+        if link not in TARGETS:
             raise ValueError(f"Unsupported link target {link}")
         if any(name is not None and not BDF.fullmatch(name) for name in (bdf, upstream)):
             raise ValueError("Use full PCI addresses such as 0000:02:00.0")
@@ -188,8 +197,8 @@ def main():
     cli.add_argument("--bdf", type=str.lower, help="endpoint address, e.g. 0000:02:00.0 (auto-detect by default)")
     cli.add_argument("--upstream", type=str.lower, help="require this immediate upstream bridge address")
     cli.add_argument("--profile", choices=PROFILES, help="require a specific PCIe profile")
-    cli.add_argument("--link", choices=LINKS, default="gen3x8",
-                     help="require this exact speed and width on both ends (gen3x8 by default)")
+    cli.add_argument("--link", choices=TARGETS, default="gen3",
+                     help="require matching ends (default gen3 accepts 8 GT/s x1, x2, x4 or x8)")
     cli.add_argument("--json", action="store_true", help="print a JSON report")
     args = cli.parse_args()
     report = check(args.bdf, args.upstream, args.profile, args.link)

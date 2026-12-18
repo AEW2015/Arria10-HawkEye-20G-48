@@ -260,6 +260,16 @@ static unsigned endpoint_pcie_cap(void)
     return 0;
 }
 
+static unsigned sg_link_width(unsigned cap)
+{
+    unsigned link = read32(config_base + cap + PCI_EXP_LNKCTL) >> 16;
+    unsigned width = (link & PCI_EXP_LNKSTA_NLW) >> PCI_EXP_LNKSTA_NLW_SHIFT;
+    if ((link & PCI_EXP_LNKSTA_CLS) != PCI_EXP_LNKSTA_CLS_8_0GB ||
+        (width != 1 && width != 2 && width != 4 && width != 8))
+        die("The HawkEye scatter benchmark requires a negotiated PCIe Gen3 x1, x2, x4 or x8 link");
+    return width;
+}
+
 static void test_sg_write(void *memory, uint64_t control, uint64_t native_iova)
 {
     enum {
@@ -272,11 +282,8 @@ static void test_sg_write(void *memory, uint64_t control, uint64_t native_iova)
         die("Expected the HawkEye scatter DMA register signature");
     unsigned cap = endpoint_pcie_cap();
     unsigned devctl = read32(config_base + cap + PCI_EXP_DEVCTL);
-    unsigned link = read32(config_base + cap + PCI_EXP_LNKCTL) >> 16;
-    unsigned width = (link & PCI_EXP_LNKSTA_NLW) >> PCI_EXP_LNKSTA_NLW_SHIFT;
+    unsigned width = sg_link_width(cap);
     unsigned mps = 128U << ((devctl & PCI_EXP_DEVCTL_PAYLOAD) >> 5);
-    if ((link & PCI_EXP_LNKSTA_CLS) != PCI_EXP_LNKSTA_CLS_8_0GB || width != 8)
-        die("The HawkEye efficiency target requires a negotiated PCIe Gen3 x8 link");
     const double encoded_gbps = 8.0 * 128.0 / 130.0 * width / 8.0;
     printf("HAWKEYE_SG_LINK gen=3 lanes=%u mps=%u tlp_bytes=%u ceiling_GB_s=%.6f\n",
            width, mps, mps >= 256 ? 256 : 128, encoded_gbps);
@@ -302,6 +309,8 @@ static void test_sg_write(void *memory, uint64_t control, uint64_t native_iova)
         uint32_t seed = UINT32_C(0xd3002222) ^ (trial << 16);
         uint32_t expected_marker = seed ^ UINT32_C(0x5b23a149);
         memset(memory, 0xa5, SG_MAPPING);
+        if (sg_link_width(cap) != width)
+            die("PCIe width changed before a scatter trial");
         write32(control + SEED, seed);
         atomic_thread_fence(memory_order_seq_cst);
         int64_t start = monotonic_ns();
@@ -314,6 +323,8 @@ static void test_sg_write(void *memory, uint64_t control, uint64_t native_iova)
             }
         }
         int64_t elapsed = monotonic_ns() - start;
+        if (sg_link_width(cap) != width)
+            die("PCIe width changed during a scatter trial");
         if (read32(control + STATUS) != 2 || read32(control + COMPLETED) != SG_SEGMENTS * SG_SWEEPS)
             die("Scatter DMA completion status or descriptor count does not match");
         for (unsigned index = 0; index < SG_SEGMENTS; index++) {
@@ -335,6 +346,8 @@ static void test_sg_write(void *memory, uint64_t control, uint64_t native_iova)
                 die("Scatter DMA modified a marker guard word");
         }
         size_t transferred = total * SG_SWEEPS;
+        if (elapsed <= 0 || (double)transferred / elapsed > encoded_gbps)
+            die("Scatter timing is inconsistent with the negotiated link");
         double gbps = (double)transferred / elapsed;
         double efficiency = 100.0 * gbps / encoded_gbps;
         target_met &= efficiency >= 80.0;

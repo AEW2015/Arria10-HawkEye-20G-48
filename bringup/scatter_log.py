@@ -4,12 +4,12 @@ import re
 
 
 # Match pcie_probe/dma_smoke.c, including its decimal GB/s and printf precision.
-CEILING = 8 * 128 / 130  # Gen3 ×8 in one direction, after line encoding
+GB_S_PER_LANE = 8 * (128 / 130) / 8  # Gen3, one direction after line encoding
 PAYLOAD = 96 * 1024 * 1024
 PASS = "HAWKEYE_SG_C2H_80_PERCENT_PASS"
 MISS = "Scatter DMA integrity passed, but the 80% target was missed in at least one trial"
 HEADER = re.compile(
-    r"HAWKEYE_SG_LINK gen=3 lanes=8 mps=(128|256|512|1024|2048|4096) "
+    r"HAWKEYE_SG_LINK gen=3 lanes=([1248]) mps=(128|256|512|1024|2048|4096) "
     r"tlp_bytes=(128|256) ceiling_GB_s=([0-9]+\.[0-9]{6})"
 )
 TRIAL = re.compile(
@@ -29,9 +29,10 @@ def parse(text):
         raise ValueError("Supply the output of exactly one scatter run with three trials")
     header = HEADER.fullmatch(lines[0])
     if not header:
-        raise ValueError("Expected a native Gen3 x8 scatter link header")
-    mps, tlp = map(int, header.group(1, 2))
-    if tlp != min(256, mps) or header[3] != f"{CEILING:.6f}":
+        raise ValueError("Expected a native Gen3 x1, x2, x4 or x8 scatter link header")
+    lanes, mps, tlp = map(int, header.group(1, 2, 3))
+    ceiling = GB_S_PER_LANE * lanes
+    if tlp != min(256, mps) or header[4] != f"{ceiling:.6f}":
         raise ValueError("Inconsistent scatter payload size or link ceiling")
 
     trials = []
@@ -41,7 +42,7 @@ def parse(text):
             raise ValueError(f"Expected integrity-checked 96 MiB scatter trial {number}")
         ns = int(row[2])
         rate = PAYLOAD / ns  # bytes/ns equals decimal GB/s
-        pct = 100 * rate / CEILING
+        pct = 100 * rate / ceiling
         if ns >= 1 << 63 or pct > 100 or row[3] != f"{rate:.6f}" or row[4] != f"{pct:.3f}":
             raise ValueError(f"Invalid timing, rate or efficiency in trial {number}")
         trials.append(dict(trial=number, elapsed_ns=ns, gb_s=rate, efficiency_pct=pct))
@@ -50,4 +51,5 @@ def parse(text):
     if (passed and lines[4:] != [PASS]) or (not passed and lines[4:] not in ([], [MISS])):
         raise ValueError("Scatter completion marker missing or inconsistent with trial rates")
     return {"source": "Imported scatter log, physical origin unverified",
+            "lanes": lanes, "ceiling_gb_s": ceiling,
             "status": "PASS" if passed else "FAIL", "mps": mps, "tlp_bytes": tlp, "trials": trials}

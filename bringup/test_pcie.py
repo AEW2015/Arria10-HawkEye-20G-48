@@ -73,6 +73,10 @@ class TestPcie(unittest.TestCase):
         self.assertEqual(report["status"], "PASS", report)
         self.assertEqual(report["driver"], "vfio-pci")
         self.assertEqual(report["profile"], "native")
+        self.assertEqual(report["link_target"], "gen3")
+        self.assertEqual(report["link_actual"], "gen3x8")
+        self.assertEqual(pcie.check(link="gen3x8")["link_actual"], "gen3x8")
+        self.assertEqual(pcie.check(link="gen3x1")["status"], "FAIL")
         self.assertEqual(report["aer"]["endpoint"]["aer_dev_correctable"], 4)
         self.assertEqual(report["aer"]["upstream"]["aer_rootport_total_err_cor"], 5)
 
@@ -100,11 +104,57 @@ class TestPcie(unittest.TestCase):
             self.assertEqual(pcie.main(), 0)
         report = json.loads(out.getvalue())
         self.assertEqual(report["link_target"], "gen2x1")
+        self.assertEqual(report["link_actual"], "gen2x1")
         self.assertEqual(report["bars"]["BAR0"]["bus_address"], "0x40001000")
         (self.port / "current_link_speed").write_text("8.0 GT/s PCIe")
         self.assertEqual(pcie.check(link="gen2x1")["status"], "FAIL")
         (self.device / "current_link_speed").write_text("8.0 GT/s PCIe")
-        self.assertEqual(pcie.check(link="gen3x1")["status"], "PASS")
+        self.assertEqual(pcie.check(link="gen3x1")["link_actual"], "gen3x1")
+        self.assertEqual(pcie.check()["status"], "PASS")
+
+    def test_gen3_widths_cli(self):
+        for width in (1, 2, 4, 8):
+            for path in (self.device, self.port):
+                (path / "current_link_width").write_text(str(width))
+            actual = f"gen3x{width}"
+            for target in (None, "gen3", actual):
+                with self.subTest(width=width, target=target):
+                    args = ["pcie.py", "--profile", "native", "--json"]
+                    if target:
+                        args.extend(["--link", target])
+                    with patch("sys.argv", args), contextlib.redirect_stdout(io.StringIO()) as out:
+                        self.assertEqual(pcie.main(), 0)
+                    report = json.loads(out.getvalue())
+                    self.assertEqual(report["status"], "PASS")
+                    self.assertEqual(report["problems"], [])
+                    self.assertEqual(report["link_target"], target or "gen3")
+                    self.assertEqual(report["link_actual"], actual)
+            for other in (1, 2, 4, 8):
+                if other != width:
+                    self.assertEqual(pcie.check(link=f"gen3x{other}")["status"], "FAIL")
+
+    def test_gen3_x1_stale_bar(self):
+        for path in (self.device, self.port):
+            (path / "current_link_width").write_text("1")
+        config = self.device / "config"
+        data = bytearray(config.read_bytes())
+        data[16:20] = bytes(4)
+        config.write_bytes(data)
+        report = pcie.check()
+        self.assertEqual(report["link"], "PASS")
+        self.assertEqual(report["link_actual"], "gen3x1")
+        self.assertEqual(report["bars"]["BAR0"]["status"], "FAIL")
+        self.assertEqual(report["status"], "FAIL")
+
+    def test_gen3_requires_agreement_and_supported_width(self):
+        for endpoint, upstream in ((1, 8), (8, 1), (2, 4), (4, 2), (3, 3), (16, 16)):
+            with self.subTest(endpoint=endpoint, upstream=upstream):
+                (self.device / "current_link_width").write_text(str(endpoint))
+                (self.port / "current_link_width").write_text(str(upstream))
+                report = pcie.check()
+                self.assertEqual(report["link"], "FAIL")
+                self.assertEqual(report["status"], "FAIL")
+                self.assertNotIn("link_actual", report)
 
     def test_translation_mismatch_and_ambiguous_windows(self):
         self.bridge((0xdf200000, 0x40000000), None)

@@ -1,9 +1,10 @@
-# HawkEye bring-up kit v1.2.0
+# HawkEye bring-up kit v1.3.0
 
 The [published notebook](HawkEye.ipynb) opens with the reference outputs
 saved in Part A. Its 17 sections include two plots, a memory address decoder
 and a calculator for physical sweep data. Part B keeps personal results
-separate. The December 18 notebook run used archived measurements and
+separate. Part C contains the optional SFP+ loopback results and log reader.
+The December 18 notebook run used archived measurements and
 simulator counts, with no new programming or hardware tests.
 
 ## Memory and PCIe reference data
@@ -49,15 +50,15 @@ per-sample evidence. Log validation alone cannot verify a file's origin.
 
 ## OS and package verification
 
-The [v1.2.0 release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0)
+The [v1.3.0 release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0)
 uses the same two FPGA images as v1.0.0. These software checks ran on
 December 18, 2026 without interrupting another user's hardware session.
 
 | Target | Test and result |
 | --- | --- |
-| Farm, AlmaLinux 9.8 x86-64 | Verified the ZIP and its contents and ran all 41 tests with the host's Python 3.9.25. No installation or hardware access. |
-| Clean AlmaLinux 9.8 container | Built and installed the RPM with DNF. Both command wrappers, RPM verification, internal checksums and all 41 tests passed. Also built openFPGALoader v0.13.1 for optional USB use. |
-| Raspberry Pi OS Lite 13 Trixie, arm64 | Ran all 41 tests from the extracted DEB with the image's Python 3.13.5 under QEMU user emulation. Tested Debian openFPGALoader 0.13.1-1 against a simulated TAP. |
+| Farm, AlmaLinux 9.8 x86-64 | Verified the ZIP and its contents and ran all 50 tests with the host's Python 3.9.25. No installation or hardware access. |
+| Clean AlmaLinux 9.8 container | Built and installed the RPM with DNF. Both command wrappers, RPM verification, internal checksums and all 50 tests passed. Also built openFPGALoader v0.13.1 for optional USB use. |
+| Raspberry Pi OS Lite 13 Trixie, arm64 | Ran all 50 tests from the extracted DEB with the image's Python 3.13.5 under QEMU user emulation. Tested Debian openFPGALoader 0.13.1-1 against a simulated TAP. |
 | Raspberry Pi OS Lite 13 Trixie, armhf | Repeated the same tests with the 32-bit Python 3.13.5 runtime and Raspbian openFPGALoader 0.13.1-1. All passed. |
 
 Both [Pi OS](https://www.raspberrypi.com/software/operating-systems/) runtimes
@@ -65,16 +66,35 @@ came from the December 18, 2026 Lite images. The ARM loaders used a local
 XVC server to detect the expected TAP, accept all three BYPASS patterns
 and reject a one-bit comparison error. The tests did not boot a Pi, install
 with APT on a Pi, or exercise physical Pi USB, JTAG or PCIe. A local
-Jupyter kernel executed all 20 code cells offline. The test suite checks
+Jupyter kernel executed all 21 code cells offline. The test suite checks
 saved results, load cancellation, the host-only path with a simulated
 tool response, log imports and JSON export.
 
-The default target stays at Gen3 ×8. The native monitor expects
-`0x00007F0F` for Gen3 ×8, `0x00006C2F` for Gen2 ×1 and `0x00007E2F` for
-Gen3 ×1, using the [wrapper](../pcie_native/hawkeye_pcie_native.sv.in)
-and [Arria 10 PCIe status fields](https://www.intel.com/programmable/technical-pdfs/683647.pdf#page=71).
-Both single-lane targets and translated PCI bridge windows have software
-coverage only. A one-lane link cannot confirm the other seven lanes.
+### Gen3 width checks in v1.3.0
+
+The default accepts **Gen3 ×1, ×2, ×4 or ×8**. The [native wrapper](../pcie_native/hawkeye_pcie_native.sv.in)
+passes through the [hard IP status fields](https://www.intel.com/programmable/technical-pdfs/683647.pdf#page=71).
+The [link table](README.md#link-width-and-bandwidth) lists every accepted
+Gen3 status word and the corresponding 80% benchmark target. The separate
+Gen2 ×1 link check remains available with `--link gen2x1`.
+
+The JTAG station checks the width once before testing stability. For a
+narrow link it recognizes the exact x1, x2 or x4 response to an x8 SVF
+comparison in openFPGALoader 0.13.1. A recognized response selects the
+width for 30 new full-word comparisons. A failure in those samples ends
+the check. Explicit widths skip the discovery probe.
+
+A simulated JTAG device exercised the real openFPGALoader binaries on
+the workstation and under both Pi OS runtimes. All four Gen3 widths
+passed. Unsupported widths and changes during sampling were rejected.
+Synthetic Linux host data also verified that mismatched link ends and
+invalid BAR assignments still fail. The C scatter tester built with
+warnings as errors. Simulated registers, timing and completion data
+verified the 80% cutoff at each width and rejection one nanosecond later.
+
+Only Gen3 ×8 has a physical reference measurement. Narrower links,
+translated PCI bridge windows and the new bandwidth thresholds were
+tested in software. A pass covers the active lanes only.
 
 ## Physical results with the v1.0.0 kit
 

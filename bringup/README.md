@@ -1,6 +1,6 @@
 # Check a used HawkEye-20G-480
 
-Start with a JTAG check that preserves the running design. For a stronger test, load two known designs into volatile FPGA memory and check their responses. The [release kit](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0) includes both designs and runs without Quartus.
+Start with a JTAG check that preserves the running design. For a stronger test, load two known designs into volatile FPGA memory and check their responses. The [release kit](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0) includes both designs and runs without Quartus.
 
 **Choose by where the card is plugged in.** In the split setup, the Pi runs USB JTAG and the AlmaLinux machine contains the card. Only the machine with the card runs the host check. The installed commands `hawkeye-check` and `hawkeye-pcie` accept the same options as `python3 hawkeye.py` and `python3 pcie.py` respectively.
 
@@ -8,11 +8,11 @@ Start with a JTAG check that preserves the running design. For a stronger test, 
 | --- | --- | --- |
 | `python3 hawkeye.py` | One expected Arria 10 responds and shifts three data patterns correctly | No |
 | `python3 hawkeye.py --load clock --replace-sram` | Configuration succeeded, the board clock drives logic, and the Si5338 answers two ID reads | Yes |
-| `python3 hawkeye.py --load native --replace-sram` | Configuration succeeded and the PCIe monitor saw Gen3 ×8 in L0 on 30 of 30 samples | Yes |
+| `python3 hawkeye.py --load native --replace-sram` | Configuration succeeded and the PCIe monitor saw a stable Gen3 ×1, ×2, ×4 or ×8 link in L0 on 30 of 30 samples | Yes |
 | `python3 hawkeye.py --check-native` | The kit's native monitor is still responding and the link passes again | No |
-| `python3 pcie.py --profile native` | Linux and live configuration agree on device identity and BAR0, with Gen3 ×8 at both ends | No |
+| `python3 pcie.py --profile native` | Linux and live configuration agree on device identity and BAR0, with matching Gen3 width at both ends | No |
 
-**Scope.** These checks screen for common faults. They cannot authenticate a used card, establish the contents of its flash, or certify long-term reliability. DDR4, SFP+, flash, DMA, PCIe payload integrity and clock frequency accuracy remain untested. For those interfaces, start with the [reference projects and validation limits](https://github.com/AEW2015/Arria10-HawkEye-20G-48/tree/bringup-v1.2.0#run-the-tests).
+**Scope.** These checks screen for common faults. They cannot authenticate a used card, establish the contents of its flash, or certify long-term reliability. DDR4, SFP+, flash, DMA, PCIe payload integrity and clock frequency accuracy remain untested. For those interfaces, start with the [reference projects and validation limits](https://github.com/AEW2015/Arria10-HawkEye-20G-48/tree/bringup-v1.3.0#run-the-tests).
 
 ## 1. Set up a test station
 
@@ -21,15 +21,15 @@ Start with a JTAG check that preserves the running design. For a stronger test, 
 * Use Python 3.9 or newer. The JTAG station needs [openFPGALoader](https://trabucayre.github.io/openFPGALoader/guide/install.html) with USB-Blaster support, `--misc-device` and exactly one USB-Blaster I (`09fb:6001`). The PCIe host check works with Python alone.
 * Reserve the board and close other JTAG clients. The tool takes a nonblocking per-user lock at `~/.cache/quartus-jtag/arria10.lock` and respects `arria10.payload-hold` in the same directory. These only coordinate cooperating processes. Follow your lab's bench reservation procedure as well.
 
-Download the [release asset](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0) for your OS and the accompanying **SHA256SUMS** into a new directory. Check the downloaded files with `sha256sum --ignore-missing -c SHA256SUMS` and confirm your file shows `OK`. The packages are unsigned. Each contains both images, the CLI, tests and notebook. Allow about 100 MiB for installation and another 50 MiB of temporary storage for a load.
+Download the [release asset](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0) for your OS and the accompanying **SHA256SUMS** into a new directory. Check the downloaded files with `sha256sum --ignore-missing -c SHA256SUMS` and confirm your file shows `OK`. The packages are unsigned. Each contains both images, the CLI, tests and notebook. Allow about 100 MiB for installation and another 50 MiB of temporary storage for a load.
 
 ### AlmaLinux 9.8 x86-64 on the farm
 
 The RPM provides both commands. The PCIe host needs no USB cable, third-party repository, Quartus installation or driver for this test. With the native image running and the bench reserved, use
 
 ```sh
-sudo dnf install ./hawkeye-bringup-1.2.0-1.el9.noarch.rpm
-hawkeye-pcie --profile native --link gen3x8
+sudo dnf install ./hawkeye-bringup-1.3.0-1.el9.noarch.rpm
+hawkeye-pcie --profile native
 ```
 
 Use `--json` to save the result. The farm's actual devices can be selected explicitly with `--bdf` and `--upstream`. If installation is unavailable, use the ZIP or stream the host check over SSH as shown below. For a USB cable on AlmaLinux, see [optional loader setup](#optional-usb-jtag-on-almalinux-98).
@@ -40,7 +40,7 @@ The same `all.deb` works with either user space. APT installs the ARM build of [
 
 ```sh
 sudo apt update
-sudo apt install ./hawkeye-bringup_1.2.0-1_all.deb openfpgaloader
+sudo apt install ./hawkeye-bringup_1.3.0-1_all.deb openfpgaloader
 openFPGALoader -V
 hawkeye-check
 ```
@@ -52,8 +52,8 @@ For a permissions failure, check the packaged udev rules and `id -nG`. On a head
 The automatic GitHub source archives omit the images. With `unzip` and the dependencies for your role installed, run
 
 ```sh
-unzip hawkeye-bringup-v1.2.0.zip
-cd hawkeye-bringup-v1.2.0
+unzip hawkeye-bringup-v1.3.0.zip
+cd hawkeye-bringup-v1.3.0
 sha256sum -c SHA256SUMS
 # On the JTAG station
 python3 hawkeye.py
@@ -65,13 +65,14 @@ On the JTAG station expect `PASS  JTAG 0x02E240DD, capture-IR and 3 BYPASS patte
 
 ### Read the saved results or check another card
 
-[Open HawkEye.ipynb on GitHub](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.2.0/bringup/HawkEye.ipynb) to read the recorded results without installing Jupyter. The standalone notebook includes the outputs and two plots. The charts distinguish timing budgets from physical windows and simulated PCIe rates from hardware measurements.
+[Open HawkEye.ipynb on GitHub](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.3.0/bringup/HawkEye.ipynb) to read the recorded results without installing Jupyter. The standalone notebook includes the outputs and two plots. The charts distinguish timing budgets from physical windows and simulated PCIe rates from hardware measurements.
 
 For local use, open a copy of the notebook beside the extracted scripts in Jupyter. If you installed the RPM or DEB, copy it from `/usr/share/hawkeye-bringup/` to a writable folder. The included outputs are visible without Matplotlib. Install Matplotlib 3.6 or newer in the kernel environment to regenerate the charts.
 
-* **Part A, sections 1–12** explains the reference readings. The default `reference` mode keeps **Run All** offline.
-* **Part B, sections 13–15** runs your chosen test. Set `mode` to `jtag` on the Pi or `pcie` on the farm. Both SRAM loads require explicit confirmation. Keep `link = "gen3x8"` for a farm slot.
-* **Sections 16–17** can import the text output of one DDR4 stress run, one dual SFP+ run and one native scatter benchmark, then save your own JSON separately. The kit checks logs from those procedures. It never initiates DDR writes, loopback or DMA.
+* **Part A, sections 1–11** explains the reference readings. The default `reference` mode keeps **Run All** offline.
+* **Part B, sections 12–14** runs your chosen test. Set `mode` to `jtag` on the Pi or `pcie` on the farm. Both SRAM loads require explicit confirmation. Leave `link = "gen3"` for any supported Gen3 width.
+* **Sections 15–16** can import a DDR4 stress log and a native scatter benchmark, then save your own JSON separately.
+* **Part C, section 17** is optional. It contains the SFP+ reference run and a separate log import. You can skip it entirely.
 
 The remaining commands use ZIP filenames. Substitute the installed commands as described above.
 
@@ -93,7 +94,7 @@ With the root complex powered and out of reset, run on the JTAG machine
 python3 hawkeye.py --load native --replace-sram
 ```
 
-The native scatter design comes from this repository. The check reads the monitor signature and requires `0x00007F0F` in 30 samples about 100 ms apart. This includes link up, reset released, LTSSM L0, Gen3 and eight lanes. The tool never starts its DMA engine.
+The native scatter design comes from this repository. The default `--link gen3` accepts **Gen3 ×1, ×2, ×4 and ×8**. The tool probes the width once and checks that exact monitor word in 30 samples about 100 ms apart. Each sample must show link up, reset released and LTSSM L0. A narrower link passes without a warning. The tool never starts its DMA engine.
 
 On the **Linux PCIe host**, run
 
@@ -107,9 +108,22 @@ If JTAG and PCIe are on different hosts, stream the script from the JTAG machine
 ssh PCIE_HOST python3 - --profile native --json < pcie.py > host.json
 ```
 
+### Link width and bandwidth
+
+The host requires 8 GT/s and the same width at both ends by default. The JSON field `link_target` records the request and `link_actual` records the stable negotiated link. Only the active lanes are tested. To check a specific slot width, give both tools the same strict option, such as `--link gen3x4`. These options do not change PCIe settings.
+
+| Gen3 width | Exact option | Native monitor word | Scatter target in GB/s |
+| --- | --- | --- | ---: |
+| ×1 | `gen3x1` | `0x00007E2F` | 0.787692 |
+| ×2 | `gen3x2` | `0x00007E4F` | 1.575385 |
+| ×4 | `gen3x4` | `0x00007E8F` | 3.150769 |
+| ×8 | `gen3x8` | `0x00007F0F` | 6.301538 |
+
+The [separate scatter benchmark](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.3.0/pcie_native/README.md#scatter-dma-benchmark) uses 80% of the negotiated encoding ceiling for each of three trials. Those rates are targets. The kit's normal link and BAR checks do not measure bandwidth.
+
 ### Using the Pi as the PCIe host
 
-Keep `gen3x8` when the card is plugged into the farm. If the card itself is on a [Pi 5 PCIe connector](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-connector-for-pcie), that connector defaults to **Gen2 ×1**. This requires a suitable powered PCIe adapter and support for the endpoint. Check the adapter and board power requirements separately. A USB-Blaster connection alone supplies no PCIe link. The direct Pi configuration has been tested in software only.
+Keep `gen3` when the card is plugged into the farm. If the card itself is on a [Pi 5 PCIe connector](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-connector-for-pcie), that connector defaults to **Gen2 ×1**. This requires a suitable powered PCIe adapter and support for the endpoint. Check the adapter and board power requirements separately. A USB-Blaster connection alone supplies no PCIe link. The direct Pi configuration has been tested in software only.
 
 Select the same target on both ends. The first command replaces the SRAM design. For an existing kit image use `--check-native --link gen2x1` instead.
 
@@ -118,7 +132,7 @@ hawkeye-check --load native --replace-sram --link gen2x1
 hawkeye-pcie --profile native --link gen2x1
 ```
 
-Only select `gen3x1` for an explicitly configured 8 GT/s ×1 host. No link speed or boot setting is changed by these options. A one-lane pass leaves the other seven lanes untested.
+For a single-lane host already configured for 8 GT/s, the default `gen3` accepts ×1. A one-lane pass leaves seven lanes untested.
 
 ### Host results
 
@@ -169,3 +183,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="09fb", ATTR{idProduct}=="6001", MODE="0660", 
 ```
 
 Create the group if necessary, add the operator and reload the rules with `sudo udevadm control --reload-rules`. Reconnect the idle USB cable and log in again before running `hawkeye-check`.
+
+## Optional SFP+ loopback
+
+The final notebook section shows the separate dual-cage reference results. To import your own capture, run the [loopback procedure](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.3.0/sfp_fabric_probe/README.md) with two electrical loopbacks and set `sfp_log` in section 17. Leave it unset to skip this check. No earlier check depends on SFP+ hardware or logs.

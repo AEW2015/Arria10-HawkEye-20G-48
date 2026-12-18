@@ -75,7 +75,7 @@ class Notebook(unittest.TestCase):
         with patch.object(subprocess, "run", return_value=response) as call:
             self.cell("run-host")
         self.assertEqual(call.call_args.args[0][2:], [str(ROOT / "pcie.py"), "--profile", "native",
-                                                     "--link", "gen3x8", "--json"])
+                                                     "--link", "gen3", "--json"])
         self.assertEqual(self.env["mine"]["pcie"]["status"], "FAIL")
         self.assertNotIn("jtag", self.env["mine"])
 
@@ -84,15 +84,45 @@ class Notebook(unittest.TestCase):
         fixtures = {"scatter": test_scatter_log.LOG, "ddr": test_ddr_log.RUN, "sfp": test_sfp_log.RUN}
         for name, text in fixtures.items():
             (self.work / name).write_text(text)
-        self.cell("import-results", files={name: name for name in fixtures})
+        self.cell("import-results", files={"ddr": "ddr", "scatter": "scatter"})
+        self.assertNotIn("sfp", self.env["mine"])
+        self.cell("sfp-import", sfp_log="sfp")
+        self.assertEqual(self.env["mine"]["sfp"]["good"], 50)
         self.cell("save-results", save_as="card.json")
         saved = json.loads((self.work / "card.json").read_text())
         self.assertEqual({k: v["status"] for k, v in saved.items()}, dict.fromkeys(fixtures, "PASS"))
         with self.assertRaises(FileExistsError):
             self.cell("save-results", save_as="card.json")
-        self.cell("import-results", files={"scatter": "ddr", "sfp": None, "ddr": None})
+        self.cell("import-results", files={"scatter": "ddr", "ddr": None})
         self.assertEqual(self.env["mine"]["scatter"]["status"], "REJECTED")
         self.assertNotIn("ddr", self.env["mine"])
+
+    def test_optional_sfp_at_end(self):
+        self.assertEqual([c["id"] for c in BOOK["cells"][-4:]],
+                         ["sfp", "sfp-results", "sfp-guide", "sfp-import"])
+        self.settings()
+        self.cell("sfp-import")
+        self.assertNotIn("sfp", self.env["mine"])
+
+    def test_auto_width_reports(self):
+        for lanes, log in ((1, test_scatter_log.LOG_X1), (2, test_scatter_log.LOG_X2),
+                           (4, test_scatter_log.LOG_X4), (8, test_scatter_log.LOG)):
+            self.settings()
+            host = {"link_target": "gen3", "link_actual": f"gen3x{lanes}", "profile": "native",
+                    "width": lanes, "upstream_width": lanes, "speed": "8.0 GT/s PCIe",
+                    "upstream_speed": "8 GT/s", "link": "PASS", "status": "PASS", "problems": [],
+                    "live_id": "1172:a149", "pci_id": "1172:a149", "bars": {"BAR0": {
+                        "status": "PASS", "start": "0x1000", "live_address": "0x1000"}}}
+            (self.work / "host.json").write_text(json.dumps(host))
+            self.cell("run-host", host_report="host.json")
+            self.assertEqual(self.env["mine"]["pcie"]["status"], "PASS")
+            (self.work / "scatter").write_text(log)
+            self.cell("import-results", files={"scatter": "scatter"})
+            self.assertEqual(self.env["mine"]["scatter"]["status"], "PASS")
+            host["upstream_width"] = 3
+            (self.work / "host.json").write_text(json.dumps(host))
+            with self.assertRaises(ValueError):
+                self.cell("run-host", host_report="host.json")
 
     def test_reject_different_link(self):
         self.settings()

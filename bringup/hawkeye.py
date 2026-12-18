@@ -14,7 +14,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 IDCODE = 0x02E240DD
 LOADER = ["openFPGALoader", "-c", "usb-blaster", "--misc-device", "02e240dd,10,HawkEye"]
 USB = Path("/sys/bus/usb/devices")
@@ -26,7 +26,7 @@ SHA256 = {
 USERCODE = {"clock": 0x153B8566, "native": 0x15407939}
 # Native monitor layout from hawkeye_pcie_native.sv.in. PERST_N, link_up,
 # Gen3, !reset, speed[1:0], lane_count[3:0], LTSSM[4:0] must all agree.
-LINKS = {"gen3x8": 0x7F0F, "gen2x1": 0x6C2F, "gen3x1": 0x7E2F}
+LINKS = {"gen3x1": 0x7E2F, "gen3x2": 0x7E4F, "gen3x4": 0x7E8F, "gen3x8": 0x7F0F, "gen2x1": 0x6C2F}
 START = "STATE RESET;\nSDR 32 TDI (FFFFFFFF) TDO (02E240DD) MASK (FFFFFFFF);\n"
 END = "STATE RESET;\nRUNTEST RESET 6 TCK;\n"
 
@@ -100,7 +100,7 @@ def virtual(instruction, data=0, expected=None, mask=0xFFFFFFFF):
     return text + ";\n"
 
 
-def functional(profile, link="gen3x8"):
+def functional(profile, link="gen3x8", samples=30):
     # Check USERCODE before selecting anything inside the configured FPGA.
     text = START + f"SIR 10 TDI (007);\nSDR 32 TDI (FFFFFFFF) TDO ({USERCODE[profile]:08X}) MASK (FFFFFFFF);\n"
     if profile == "clock":
@@ -112,7 +112,7 @@ def functional(profile, link="gen3x8"):
             text += virtual(2, expected=(toggle << 16) | 0x26, mask=0x1FF3F)
     else:
         text += virtual(0, expected=0x48455043)
-        for _ in range(30):
+        for _ in range(samples):
             text += "RUNTEST IDLE 0.100 SEC;\n" + virtual(1, expected=LINKS[link])
     return text + END
 
@@ -123,6 +123,28 @@ def play(path, selected, timeout=30, pass_fds=()):
     output = run([*LOADER, "--index-chain", "0", str(path)], timeout, pass_fds)
     if "end of SVF file" not in output.splitlines():
         raise CheckFailed(f"Missing SVF completion message.\n{output[-800:]}")
+
+
+def detect_gen3(path, selected, lock_fd):
+    """Select a width for the subsequent 30 full-word comparisons."""
+    # openFPGALoader 0.13.1 reports SVF readback only on mismatch, printing
+    # bytes without leading zeroes. Recognize only supported narrower Gen3
+    # responses to this one x8 probe. Never retry a failed stability test.
+    path.write_text(functional("native", "gen3x8", samples=1), encoding="ascii")
+    try:
+        play(path, selected, pass_fds=(lock_fd,))
+    except CheckFailed as exc:
+        header, _, output = str(exc).partition("\n")
+        prefix, marker, tail = output.partition("TDO value ")
+        match = re.fullmatch(r"(?:00|0000)([0-9A-F]{4}) isn't the one expected: 00007F0F\n"
+                             r"Cannot proceed because of error\(s\) at line [0-9A-Fa-f]+", tail)
+        if (marker and header == "openFPGALoader exit 1" and match
+                and not re.search(r"(?i)error|timeout|problem", prefix)):
+            for link in ("gen3x1", "gen3x2", "gen3x4"):
+                if int(match[1], 16) == LINKS[link]:
+                    return link
+        raise
+    return "gen3x8"
 
 
 def image(profile, directory=None):
@@ -138,7 +160,7 @@ def image(profile, directory=None):
 def check(args, report):
     profile = args.load or ("native" if args.check_native else None)
     if profile == "native":
-        report["link_target"] = args.link or "gen3x8"
+        report["link_target"] = args.link or "gen3"
     report["stage"] = "setup"
     data = image(args.load) if args.load else None
     report["loader"] = run(["openFPGALoader", "-V"])
@@ -171,9 +193,13 @@ def check_locked(profile, data, report, lock_fd):
             report["passed"].append(f"{profile} SRAM programming and configuration status")
         if profile:
             report["stage"] = f"{profile} USERCODE and functional test"
-            link = report.get("link_target", "gen3x8")
+            link = report.get("link_target", "gen3")
+            if profile == "native" and link == "gen3":
+                link = detect_gen3(path, selected, lock_fd)
             path.write_text(functional(profile, link), encoding="ascii")
             play(path, selected, pass_fds=(lock_fd,))
+            if profile == "native":
+                report["link_actual"] = link
             report["passed"].append("Si5338 at 0x71, register 2 ID and two fresh I2C completions"
                                     if profile == "clock" else f"Native PCIe monitor, {link} L0, 30/30 samples")
     report["stage"] = "complete"
@@ -185,8 +211,8 @@ def main():
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--check-native", action="store_true", help="read the kit's running native PCIe monitor")
     mode.add_argument("--load", choices=SHA256, help="load the kit image and check its function")
-    cli.add_argument("--link", choices=LINKS,
-                     help="exact native link target (default gen3x8). Use gen2x1 for a Pi 5 slot")
+    cli.add_argument("--link", choices=("gen3", *LINKS),
+                     help="gen3 accepts x1, x2, x4 or x8 (default). Specify a width to require an exact link")
     cli.add_argument("--replace-sram", action="store_true",
                      help="acknowledge loss of the current FPGA design and PCIe link. Required with --load")
     cli.add_argument("--json", action="store_true", help="print the report as JSON")
