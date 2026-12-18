@@ -1,0 +1,1869 @@
+{
+  "before": {
+    "aer": {
+      "endpoint": null,
+      "upstream": null
+    },
+    "bars": {
+      "BAR0": {
+        "bus_address": "0xdf200000",
+        "bytes": 4096,
+        "flags": "0x40200",
+        "live_address": "0x0",
+        "start": "0xdf200000",
+        "status": "FAIL"
+      }
+    },
+    "bdf": "0000:02:00.0",
+    "command": "0x0",
+    "driver": null,
+    "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+    "link": "PASS",
+    "link_actual": "gen3x8",
+    "link_target": "gen3",
+    "live_id": "1172:a149",
+    "pci_id": "1172:a149",
+    "problems": [
+      "BAR0 live register disagrees with the expected memory allocation. Check enumeration after SRAM configuration."
+    ],
+    "profile": "native",
+    "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+    "speed": "8.0 GT/s PCIe",
+    "status": "FAIL",
+    "upstream": "0000:00:01.1",
+    "upstream_speed": "8.0 GT/s PCIe",
+    "upstream_width": 8,
+    "utc": "2026-12-18T21:21:35.661700+00:00",
+    "width": 8
+  },
+  "cases": {
+    "clock.sof": "",
+    "clock.svf": "",
+    "ddr1600.sof": "",
+    "ddr2400t.sof": "",
+    "native.sof": "",
+    "native.svf": "",
+    "pcie-dma.sof": "",
+    "pcie-native.sof": "",
+    "pcie-pio.sof": "",
+    "sfp.sof": ""
+  },
+  "ended": "2026-12-18T21:59:44+00:00",
+  "farm_dma": {
+    "build": {
+      "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+      "modules": {
+        "hawkeye_scatter.ko": "3e27b64d884eeca0f0f003926e65c072a30f97214a3a03d3f89d843e2a04a40a",
+        "hawkeye_vendor.ko": "a3e965f1b96735b2d597bc8d07bc40020ec559e51f4d1538136099f9b3044d85",
+        "hawkeye_windows.ko": "113425740a23ab9ab13770ae9a69c8e354018178873eb0a2c4a1743be3e38c79"
+      },
+      "source_sha256": "64e5d96cf084cd4a29cdf5a417b130e0ae5555bed82f51987569827bb79edd1e"
+    },
+    "ended": "2026-12-18T22:36:07+00:00",
+    "images": {
+      "native.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "status_word": "0x00007F0F",
+            "usercode": "0x15407939"
+          },
+          "sha256": "09e36359a15b78931f86d10afa7df67ea8441f85c68e274f9e423f3d15454c67",
+          "start": "2026-12-18T22:19:10+00:00"
+        },
+        "end": "2026-12-18T22:22:31.206170+00:00",
+        "evidence": {
+          "bytes_per_trial": 100663296,
+          "elapsed_ns": [
+            18056645,
+            18088713,
+            18210036
+          ],
+          "mps": 128,
+          "rate_gate": "FAIL",
+          "rc": -34,
+          "smoke_bytes_each": 4,
+          "status": "PASS"
+        },
+        "idle": true,
+        "name": "native.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": "0xdf200000",
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0xdf200000",
+              "start": "0xdf200000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a149",
+          "pci_id": "1172:a149",
+          "problems": [],
+          "profile": "native",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:22:31.116492+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:22:31.116492+00:00",
+        "status": "PASS"
+      },
+      "native.svf": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "status_word": "0x00007F0F",
+            "usercode": "0x15407939"
+          },
+          "sha256": "90414f44a67155e3f2bc8b79db421f605e08224a4142f698384a481a398fc192",
+          "start": "2026-12-18T22:32:44+00:00"
+        },
+        "end": "2026-12-18T22:36:02.732151+00:00",
+        "evidence": {
+          "bytes_per_trial": 100663296,
+          "elapsed_ns": [
+            18070615,
+            18092246,
+            18677570
+          ],
+          "mps": 128,
+          "rate_gate": "FAIL",
+          "rc": -34,
+          "smoke_bytes_each": 4,
+          "status": "PASS"
+        },
+        "idle": true,
+        "name": "native.svf",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": "0xdf200000",
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0xdf200000",
+              "start": "0xdf200000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a149",
+          "pci_id": "1172:a149",
+          "problems": [],
+          "profile": "native",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:36:02.641649+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:36:02.641649+00:00",
+        "status": "PASS"
+      },
+      "pcie-dma.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "generation": 3,
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "width": 8
+          },
+          "sha256": "b5c70a162ed6f0b1a2d765f25749be5db860d68cd2139cf9cbe156bf47c26c3a",
+          "start": "2026-12-18T22:22:31+00:00"
+        },
+        "end": "2026-12-18T22:25:55.250043+00:00",
+        "evidence": {
+          "C2H": [
+            [
+              4820229,
+              18732533
+            ],
+            [
+              4731463,
+              18250578
+            ],
+            [
+              4715393,
+              18237917
+            ]
+          ],
+          "DUPLEX": [
+            [
+              5425603,
+              32646391
+            ],
+            [
+              5414027,
+              32332702
+            ],
+            [
+              5426139,
+              32314389
+            ]
+          ],
+          "H2C": [
+            [
+              5341324,
+              21995711
+            ],
+            [
+              5299285,
+              19529306
+            ],
+            [
+              5397358,
+              19426664
+            ]
+          ],
+          "bytes_per_direction": 16777216,
+          "rc": 0,
+          "status": "PASS"
+        },
+        "idle": true,
+        "name": "pcie-dma.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "allocation": {
+            "before": {
+              "BAR0": {
+                "bus_address": null,
+                "bytes": 512,
+                "flags": "0x14220c",
+                "live_address": "0x0",
+                "start": "0x0",
+                "status": "FAIL"
+              },
+              "BAR4": {
+                "bus_address": null,
+                "bytes": 32768,
+                "flags": "0x14220c",
+                "live_address": "0x0",
+                "start": "0x0",
+                "status": "FAIL"
+              }
+            },
+            "error": "",
+            "method": "pci_assign_resource",
+            "rc": 0
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": "0x90808000",
+              "bytes": 512,
+              "flags": "0x14220c",
+              "live_address": "0x90808000",
+              "start": "0x90808000",
+              "status": "PASS"
+            },
+            "BAR4": {
+              "bus_address": "0x90800000",
+              "bytes": 32768,
+              "flags": "0x14220c",
+              "live_address": "0x90800000",
+              "start": "0x90800000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:e001",
+          "pci_id": "1172:e001",
+          "problems": [],
+          "profile": "dma",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:25:55.014857+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:25:55.014857+00:00",
+        "status": "PASS"
+      },
+      "pcie-native.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "generation": 3,
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "width": 8
+          },
+          "sha256": "5e20e507a20ee18531db2f90f3fc451cd09eb36cc1c43d5a9913efbdfb1e538f",
+          "start": "2026-12-18T22:29:20+00:00"
+        },
+        "end": "2026-12-18T22:32:44.358883+00:00",
+        "evidence": {
+          "mps": 128,
+          "rc": 0,
+          "smoke_bytes_each": 4,
+          "status": "PASS"
+        },
+        "idle": true,
+        "name": "pcie-native.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": "0xdf200000",
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0xdf200000",
+              "start": "0xdf200000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a149",
+          "pci_id": "1172:a149",
+          "problems": [],
+          "profile": "native",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:32:44.323058+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:32:44.323058+00:00",
+        "status": "PASS"
+      },
+      "pcie-pio.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "generation": 3,
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "width": 8
+          },
+          "sha256": "691214470eea32c4e89047cec9461352af624599dc96b0557a3e05cfd47df958",
+          "start": "2026-12-18T22:25:55+00:00"
+        },
+        "end": "2026-12-18T22:29:20.039990+00:00",
+        "evidence": {
+          "command_after": "0x0",
+          "command_before": "0x0",
+          "profile": "pio",
+          "state_restored": true,
+          "status": "PASS",
+          "sweeps": [
+            {
+              "bar2_readback": {
+                "0x000": "0x4841574b",
+                "0x040": "0x89abcdef",
+                "0x100": "0x01234567",
+                "0x3fc": "0xa5a55a5a"
+              },
+              "patterns": {
+                "0x000": "0x4841574b",
+                "0x040": "0x89abcdef",
+                "0x100": "0x01234567",
+                "0x3fc": "0xa5a55a5a"
+              },
+              "readback_and_restore": "PASS",
+              "restored": true,
+              "sweep": 1,
+              "utc": "2026-12-18T22:29:20.038703+00:00"
+            },
+            {
+              "bar2_readback": {
+                "0x000": "0xb7bea8b4",
+                "0x040": "0x76543210",
+                "0x100": "0xfedcba98",
+                "0x3fc": "0x5a5aa5a5"
+              },
+              "patterns": {
+                "0x000": "0xb7bea8b4",
+                "0x040": "0x76543210",
+                "0x100": "0xfedcba98",
+                "0x3fc": "0x5a5aa5a5"
+              },
+              "readback_and_restore": "PASS",
+              "restored": true,
+              "sweep": 2,
+              "utc": "2026-12-18T22:29:20.038762+00:00"
+            }
+          ]
+        },
+        "idle": true,
+        "name": "pcie-pio.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "allocation": {
+            "before": {
+              "BAR2": {
+                "bus_address": null,
+                "bytes": 4096,
+                "flags": "0x40200",
+                "live_address": "0x0",
+                "start": "0x0",
+                "status": "FAIL"
+              }
+            },
+            "error": "",
+            "method": "pci_assign_resource",
+            "rc": 0
+          },
+          "bars": {
+            "BAR2": {
+              "bus_address": "0xdf200000",
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0xdf200000",
+              "start": "0xdf200000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a148",
+          "pci_id": "1172:a148",
+          "problems": [],
+          "profile": "pio",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:29:20.036270+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:29:20.036270+00:00",
+        "status": "PASS"
+      }
+    },
+    "restored": true,
+    "started": "2026-12-18T22:18:47+00:00",
+    "status": "BELOW_TARGET"
+  },
+  "host": "SSH",
+  "hosts": {
+    "native.sof": {
+      "evidence": {},
+      "pcie": {
+        "aer": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "bars": {
+          "BAR0": {
+            "bus_address": "0xdf200000",
+            "bytes": 4096,
+            "flags": "0x40200",
+            "live_address": "0x0",
+            "start": "0xdf200000",
+            "status": "FAIL"
+          }
+        },
+        "bdf": "0000:02:00.0",
+        "command": "0x0",
+        "driver": null,
+        "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+        "link": "PASS",
+        "link_actual": "gen3x8",
+        "link_target": "gen3",
+        "live_id": "1172:a149",
+        "pci_id": "1172:a149",
+        "problems": [
+          "BAR0 live register disagrees with the expected memory allocation. Check enumeration after SRAM configuration."
+        ],
+        "profile": "native",
+        "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+        "speed": "8.0 GT/s PCIe",
+        "status": "FAIL",
+        "upstream": "0000:00:01.1",
+        "upstream_speed": "8.0 GT/s PCIe",
+        "upstream_width": 8,
+        "utc": "2026-12-18T21:59:44.055060+00:00",
+        "width": 8
+      },
+      "profile": "native",
+      "reason": "BAR0 live register disagrees with the expected memory allocation. Check enumeration after SRAM configuration.",
+      "status": "FAIL",
+      "transfer": "BLOCKED"
+    },
+    "native.svf": {
+      "evidence": {},
+      "pcie": {
+        "aer": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "bars": {
+          "BAR0": {
+            "bus_address": "0xdf200000",
+            "bytes": 4096,
+            "flags": "0x40200",
+            "live_address": "0x0",
+            "start": "0xdf200000",
+            "status": "FAIL"
+          }
+        },
+        "bdf": "0000:02:00.0",
+        "command": "0x0",
+        "driver": null,
+        "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+        "link": "PASS",
+        "link_actual": "gen3x8",
+        "link_target": "gen3",
+        "live_id": "1172:a149",
+        "pci_id": "1172:a149",
+        "problems": [
+          "BAR0 live register disagrees with the expected memory allocation. Check enumeration after SRAM configuration."
+        ],
+        "profile": "native",
+        "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+        "speed": "8.0 GT/s PCIe",
+        "status": "FAIL",
+        "upstream": "0000:00:01.1",
+        "upstream_speed": "8.0 GT/s PCIe",
+        "upstream_width": 8,
+        "utc": "2026-12-18T21:49:30.987437+00:00",
+        "width": 8
+      },
+      "profile": "native",
+      "reason": "BAR0 live register disagrees with the expected memory allocation. Check enumeration after SRAM configuration.",
+      "status": "FAIL",
+      "transfer": "BLOCKED"
+    },
+    "pcie-dma.sof": {
+      "evidence": {},
+      "pcie": {
+        "aer": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "bdf": "0000:02:00.0",
+        "command": "0x0",
+        "driver": null,
+        "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+        "link_target": "gen3",
+        "live_id": "1172:e001",
+        "pci_id": "1172:a149",
+        "problems": [
+          "Live PCI ID 1172:e001 differs from Linux 1172:a149. Check for stale enumeration."
+        ],
+        "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+        "status": "FAIL",
+        "upstream": "0000:00:01.1",
+        "utc": "2026-12-18T21:42:51.388528+00:00"
+      },
+      "profile": "pcie-dma",
+      "reason": "Live PCI ID 1172:e001 differs from Linux 1172:a149. Check for stale enumeration.",
+      "status": "FAIL",
+      "transfer": "BLOCKED"
+    },
+    "pcie-native.sof": {
+      "evidence": {},
+      "pcie": {
+        "aer": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "bars": {
+          "BAR0": {
+            "bus_address": "0xdf200000",
+            "bytes": 4096,
+            "flags": "0x40200",
+            "live_address": "0x0",
+            "start": "0xdf200000",
+            "status": "FAIL"
+          }
+        },
+        "bdf": "0000:02:00.0",
+        "command": "0x0",
+        "driver": null,
+        "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+        "link": "PASS",
+        "link_actual": "gen3x8",
+        "link_target": "gen3",
+        "live_id": "1172:a149",
+        "pci_id": "1172:a149",
+        "problems": [
+          "BAR0 live register disagrees with the expected memory allocation. Check enumeration after SRAM configuration."
+        ],
+        "profile": "native",
+        "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+        "speed": "8.0 GT/s PCIe",
+        "status": "FAIL",
+        "upstream": "0000:00:01.1",
+        "upstream_speed": "8.0 GT/s PCIe",
+        "upstream_width": 8,
+        "utc": "2026-12-18T21:46:14.437792+00:00",
+        "width": 8
+      },
+      "profile": "pcie-native",
+      "reason": "BAR0 live register disagrees with the expected memory allocation. Check enumeration after SRAM configuration.",
+      "status": "FAIL",
+      "transfer": "BLOCKED"
+    },
+    "pcie-pio.sof": {
+      "evidence": {},
+      "pcie": {
+        "aer": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "bdf": "0000:02:00.0",
+        "command": "0x0",
+        "driver": null,
+        "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+        "link_target": "gen3",
+        "live_id": "1172:a148",
+        "pci_id": "1172:a149",
+        "problems": [
+          "Live PCI ID 1172:a148 differs from Linux 1172:a149. Check for stale enumeration."
+        ],
+        "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+        "status": "FAIL",
+        "upstream": "0000:00:01.1",
+        "utc": "2026-12-18T21:39:28.885373+00:00"
+      },
+      "profile": "pcie-pio",
+      "reason": "Live PCI ID 1172:a148 differs from Linux 1172:a149. Check for stale enumeration.",
+      "status": "FAIL",
+      "transfer": "BLOCKED"
+    }
+  },
+  "images": {
+    "clock.sof": {
+      "elapsed_s": 196.642676,
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "idcode": "0x02E240DD",
+        "reads": 2,
+        "reg2_low6": "0x26",
+        "signature": "0x48454350",
+        "usercode": "0x153B8566"
+      },
+      "mode": "clock",
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "clock SRAM programming and configuration status",
+        "Si5338 at 0x71, register 2 ID and two fresh I2C completions"
+      ],
+      "sof_sha256": "5bcee8b239f30b8d31e400e685d33c209ef39a00d6c973b455dcee1b15dc06ce",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:21:35.668120+00:00",
+      "version": "1.4.0"
+    },
+    "clock.svf": {
+      "elapsed_s": 193.611047,
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "idcode": "0x02E240DD",
+        "reads": 2,
+        "reg2_low6": "0x26",
+        "signature": "0x48454350",
+        "usercode": "0x153B8566"
+      },
+      "mode": "clock",
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "clock SRAM programming and configuration status",
+        "Si5338 at 0x71, register 2 ID and two fresh I2C completions"
+      ],
+      "stage": "complete",
+      "status": "PASS",
+      "svf_sha256": "96747a765d7719cc6cfa0480115acd4d3513e39dfaded9f612ad025d81aec76a",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:24:52.357030+00:00",
+      "version": "1.4.0"
+    },
+    "ddr1600.sof": {
+      "banks": {
+        "A": {
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        "B": {
+          "reference_hz": 200002560,
+          "status": 229,
+          "verified_mib": 16384
+        }
+      },
+      "clock_restored": true,
+      "elapsed_s": 246.002435,
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "idcode": "0x02E240DD"
+      },
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "ddr1600 SRAM programming and configuration status"
+      ],
+      "profile": "ddr1600",
+      "rate": "1600",
+      "samples": [
+        {
+          "bank": "A",
+          "elapsed_ms": 5,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 225,
+          "verified_mib": 2711
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 9,
+          "expected_mib": 16384,
+          "reference_hz": 200000000,
+          "status": 225,
+          "verified_mib": 876
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 3015,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 225,
+          "verified_mib": 3342
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 3020,
+          "expected_mib": 16384,
+          "reference_hz": 200000000,
+          "status": 225,
+          "verified_mib": 2713
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 6026,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 6031,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 225,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 9037,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 9042,
+          "expected_mib": 16384,
+          "reference_hz": 200000000,
+          "status": 225,
+          "verified_mib": 5386
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 12048,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 12053,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 225,
+          "verified_mib": 7223
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 15059,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 15064,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 225,
+          "verified_mib": 8192
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 18071,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 18075,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 225,
+          "verified_mib": 9896
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 21082,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 21087,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 225,
+          "verified_mib": 11733
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 24094,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 24098,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 225,
+          "verified_mib": 12570
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 27105,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 27110,
+          "expected_mib": 16384,
+          "reference_hz": 200000000,
+          "status": 225,
+          "verified_mib": 14407
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 30117,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 30121,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 225,
+          "verified_mib": 16244
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 33128,
+          "expected_mib": 4096,
+          "reference_hz": 200000000,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 33132,
+          "expected_mib": 16384,
+          "reference_hz": 200002560,
+          "status": 229,
+          "verified_mib": 16384
+        }
+      ],
+      "sof_sha256": "cff86f99e7f1570cef9ca6d77e52873526883ec83c88f76ece8a1a3d986bdc2e",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:28:06.019335+00:00",
+      "version": "1.4.0"
+    },
+    "ddr2400t.sof": {
+      "banks": {
+        "A": {
+          "reference_hz": 299998720,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        "B": {
+          "reference_hz": 300003840,
+          "status": 229,
+          "verified_mib": 16384
+        }
+      },
+      "clock_restored": true,
+      "elapsed_s": 233.946096,
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "idcode": "0x02E240DD"
+      },
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "ddr2400t SRAM programming and configuration status"
+      ],
+      "profile": "ddr2400t",
+      "rate": "2400t",
+      "samples": [
+        {
+          "bank": "A",
+          "elapsed_ms": 4,
+          "expected_mib": 4096,
+          "reference_hz": 300001280,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 9,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 225,
+          "verified_mib": 1728
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 3014,
+          "expected_mib": 4096,
+          "reference_hz": 300001280,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 3018,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 225,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 6024,
+          "expected_mib": 4096,
+          "reference_hz": 300001280,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 6028,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 225,
+          "verified_mib": 6157
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 9034,
+          "expected_mib": 4096,
+          "reference_hz": 299998720,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 9038,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 225,
+          "verified_mib": 8192
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 12044,
+          "expected_mib": 4096,
+          "reference_hz": 299998720,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 12048,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 225,
+          "verified_mib": 10585
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 15054,
+          "expected_mib": 4096,
+          "reference_hz": 299998720,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 15059,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 225,
+          "verified_mib": 12288
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 18064,
+          "expected_mib": 4096,
+          "reference_hz": 299998720,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 18069,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 225,
+          "verified_mib": 15014
+        },
+        {
+          "bank": "A",
+          "elapsed_ms": 21074,
+          "expected_mib": 4096,
+          "reference_hz": 299998720,
+          "status": 229,
+          "verified_mib": 4096
+        },
+        {
+          "bank": "B",
+          "elapsed_ms": 21079,
+          "expected_mib": 16384,
+          "reference_hz": 300003840,
+          "status": 229,
+          "verified_mib": 16384
+        }
+      ],
+      "sof_sha256": "d3141cb3264cf13b95d4c8a98f87d917acf379007aaa03e656144d60e7945bc8",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:32:12.070990+00:00",
+      "version": "1.4.0"
+    },
+    "native.sof": {
+      "elapsed_s": 198.745544,
+      "link_actual": "gen3x8",
+      "link_target": "gen3",
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "idcode": "0x02E240DD",
+        "samples": 30,
+        "signature": "0x48455043",
+        "status_word": "0x00007F0F",
+        "usercode": "0x15407939"
+      },
+      "mode": "native",
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "native SRAM programming and configuration status",
+        "Native PCIe monitor, gen3x8 L0, 30/30 samples"
+      ],
+      "sof_sha256": "09e36359a15b78931f86d10afa7df67ea8441f85c68e274f9e423f3d15454c67",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:56:24.724222+00:00",
+      "version": "1.4.0"
+    },
+    "native.svf": {
+      "elapsed_s": 195.998697,
+      "link_actual": "gen3x8",
+      "link_target": "gen3",
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "idcode": "0x02E240DD",
+        "samples": 30,
+        "signature": "0x48455043",
+        "status_word": "0x00007F0F",
+        "usercode": "0x15407939"
+      },
+      "mode": "native",
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "native SRAM programming and configuration status",
+        "Native PCIe monitor, gen3x8 L0, 30/30 samples"
+      ],
+      "stage": "complete",
+      "status": "PASS",
+      "svf_sha256": "90414f44a67155e3f2bc8b79db421f605e08224a4142f698384a481a398fc192",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:46:14.424517+00:00",
+      "version": "1.4.0"
+    },
+    "pcie-dma.sof": {
+      "elapsed_s": 202.044721,
+      "link_actual": "gen3x8",
+      "link_target": "gen3",
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "generation": 3,
+        "idcode": "0x02E240DD",
+        "samples": 30,
+        "signature": "0x48455043",
+        "width": 8
+      },
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "pcie-dma SRAM programming and configuration status",
+        "PCIe gen3x8 L0, 30/30 samples"
+      ],
+      "profile": "pcie-dma",
+      "scope": "JTAG link check only. Host enumeration, BAR access and DMA are untested.",
+      "sof_sha256": "b5c70a162ed6f0b1a2d765f25749be5db860d68cd2139cf9cbe156bf47c26c3a",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:39:28.875728+00:00",
+      "version": "1.4.0"
+    },
+    "pcie-native.sof": {
+      "elapsed_s": 202.593049,
+      "link_actual": "gen3x8",
+      "link_target": "gen3",
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "generation": 3,
+        "idcode": "0x02E240DD",
+        "samples": 30,
+        "signature": "0x48455043",
+        "width": 8
+      },
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "pcie-native SRAM programming and configuration status",
+        "PCIe gen3x8 L0, 30/30 samples"
+      ],
+      "profile": "pcie-native",
+      "scope": "JTAG link check only. Host enumeration, BAR access and DMA are untested.",
+      "sof_sha256": "5e20e507a20ee18531db2f90f3fc451cd09eb36cc1c43d5a9913efbdfb1e538f",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:42:51.377362+00:00",
+      "version": "1.4.0"
+    },
+    "pcie-pio.sof": {
+      "elapsed_s": 202.284315,
+      "link_actual": "gen3x8",
+      "link_target": "gen3",
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "generation": 3,
+        "idcode": "0x02E240DD",
+        "samples": 30,
+        "signature": "0x48455043",
+        "width": 8
+      },
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "pcie-pio SRAM programming and configuration status",
+        "PCIe gen3x8 L0, 30/30 samples"
+      ],
+      "profile": "pcie-pio",
+      "scope": "JTAG link check only. Host enumeration, BAR access and DMA are untested.",
+      "sof_sha256": "691214470eea32c4e89047cec9461352af624599dc96b0557a3e05cfd47df958",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:36:06.069644+00:00",
+      "version": "1.4.0"
+    },
+    "sfp.sof": {
+      "clock_restored": true,
+      "elapsed_s": 413.717267,
+      "loader": "openFPGALoader v0.13.1",
+      "measurements": {
+        "bypass_bits": [
+          32,
+          32,
+          1024
+        ],
+        "capture_ir": "01",
+        "first_error": {
+          "J17": "00000000000000000000",
+          "J18": "00000000000000000000"
+        },
+        "good": 50,
+        "idcode": "0x02E240DD",
+        "reference_hz": 156252160
+      },
+      "passed": [
+        "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns",
+        "sfp SRAM programming and configuration status",
+        "sfp SRAM programming and configuration status",
+        "J17 and J18 electrical loopback, 50/50 paired samples"
+      ],
+      "profile": "sfp",
+      "scope": "Electrical loopbacks required in J17 and J18. Temporarily changes the Si5338 profile.",
+      "sof_sha256": "702a05806ce0c1c9d5bc54effb4666b3d7df89570e074db19acd38ba03abd00c",
+      "stage": "complete",
+      "status": "PASS",
+      "usb_port": "1-9",
+      "utc": "2026-12-18T21:49:30.972516+00:00",
+      "version": "1.4.0"
+    }
+  },
+  "inventory": {
+    "clock.sof": {
+      "bytes": 19212569,
+      "sha256": "5bcee8b239f30b8d31e400e685d33c209ef39a00d6c973b455dcee1b15dc06ce",
+      "status": "PASS"
+    },
+    "clock.svf": {
+      "bytes": 47430544,
+      "sha256": "96747a765d7719cc6cfa0480115acd4d3513e39dfaded9f612ad025d81aec76a",
+      "status": "PASS"
+    },
+    "ddr1600.sof": {
+      "bytes": 19381169,
+      "sha256": "cff86f99e7f1570cef9ca6d77e52873526883ec83c88f76ece8a1a3d986bdc2e",
+      "status": "PASS"
+    },
+    "ddr2400t.sof": {
+      "bytes": 19381173,
+      "sha256": "d3141cb3264cf13b95d4c8a98f87d917acf379007aaa03e656144d60e7945bc8",
+      "status": "PASS"
+    },
+    "native.sof": {
+      "bytes": 19229758,
+      "sha256": "09e36359a15b78931f86d10afa7df67ea8441f85c68e274f9e423f3d15454c67",
+      "status": "PASS"
+    },
+    "native.svf": {
+      "bytes": 47430544,
+      "sha256": "90414f44a67155e3f2bc8b79db421f605e08224a4142f698384a481a398fc192",
+      "status": "PASS"
+    },
+    "pcie-dma.sof": {
+      "bytes": 19278821,
+      "sha256": "b5c70a162ed6f0b1a2d765f25749be5db860d68cd2139cf9cbe156bf47c26c3a",
+      "status": "PASS"
+    },
+    "pcie-native.sof": {
+      "bytes": 19229752,
+      "sha256": "5e20e507a20ee18531db2f90f3fc451cd09eb36cc1c43d5a9913efbdfb1e538f",
+      "status": "PASS"
+    },
+    "pcie-pio.sof": {
+      "bytes": 19279985,
+      "sha256": "691214470eea32c4e89047cec9461352af624599dc96b0557a3e05cfd47df958",
+      "status": "PASS"
+    },
+    "sfp.sof": {
+      "bytes": 19250490,
+      "sha256": "702a05806ce0c1c9d5bc54effb4666b3d7df89570e074db19acd38ba03abd00c",
+      "status": "PASS"
+    }
+  },
+  "jtag": {
+    "elapsed_s": 0.112138,
+    "loader": "openFPGALoader v0.13.1",
+    "measurements": {
+      "bypass_bits": [
+        32,
+        32,
+        1024
+      ],
+      "capture_ir": "01",
+      "idcode": "0x02E240DD"
+    },
+    "mode": "jtag",
+    "passed": [
+      "JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns"
+    ],
+    "stage": "complete",
+    "status": "PASS",
+    "usb_port": "1-9",
+    "utc": "2026-12-18T21:21:35.063021+00:00",
+    "version": "1.4.0"
+  },
+  "link": "gen3",
+  "loopbacks": true,
+  "offline": false,
+  "overclock": true,
+  "previous_farm_dma": {
+    "build": {
+      "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+      "modules": {
+        "hawkeye_scatter.ko": "0edd2976a26a43363df59ed05581a0b22aeeabdbdc6ec226a2555185ec28a26e",
+        "hawkeye_vendor.ko": "55547f6128003b2f8e022ddc117b83810d813803642a30177ab00d55421a39f9"
+      },
+      "source_sha256": "5438a31443962a0cd166af29167f3635d26243e1f30f3575b73aab1179a57da2"
+    },
+    "ended": "2026-12-18T22:18:20+00:00",
+    "images": {
+      "native.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "status_word": "0x00007F0F",
+            "usercode": "0x15407939"
+          },
+          "sha256": "09e36359a15b78931f86d10afa7df67ea8441f85c68e274f9e423f3d15454c67",
+          "start": "2026-12-18T22:01:29+00:00"
+        },
+        "end": "2026-12-18T22:04:48.653463+00:00",
+        "evidence": {
+          "bytes_per_trial": 100663296,
+          "elapsed_ns": [
+            18138409,
+            18505476,
+            18613237
+          ],
+          "mps": 128,
+          "rate_gate": "FAIL",
+          "rc": -34,
+          "smoke_bytes_each": 4,
+          "status": "PASS"
+        },
+        "idle": true,
+        "name": "native.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": "0xdf200000",
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0xdf200000",
+              "start": "0xdf200000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a149",
+          "pci_id": "1172:a149",
+          "problems": [],
+          "profile": "native",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:04:48.565938+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:04:48.565938+00:00",
+        "status": "PASS"
+      },
+      "native.svf": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "status_word": "0x00007F0F",
+            "usercode": "0x15407939"
+          },
+          "sha256": "90414f44a67155e3f2bc8b79db421f605e08224a4142f698384a481a398fc192",
+          "start": "2026-12-18T22:14:59+00:00"
+        },
+        "end": "2026-12-18T22:18:15.881036+00:00",
+        "evidence": {
+          "bytes_per_trial": 100663296,
+          "elapsed_ns": [
+            18094764,
+            18116437,
+            18307738
+          ],
+          "mps": 128,
+          "rate_gate": "FAIL",
+          "rc": -34,
+          "smoke_bytes_each": 4,
+          "status": "PASS"
+        },
+        "idle": true,
+        "name": "native.svf",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": "0xdf200000",
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0xdf200000",
+              "start": "0xdf200000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a149",
+          "pci_id": "1172:a149",
+          "problems": [],
+          "profile": "native",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:18:15.794727+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:18:15.794727+00:00",
+        "status": "PASS"
+      },
+      "pcie-dma.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "generation": 3,
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "width": 8
+          },
+          "sha256": "b5c70a162ed6f0b1a2d765f25749be5db860d68cd2139cf9cbe156bf47c26c3a",
+          "start": "2026-12-18T22:04:49+00:00"
+        },
+        "end": "2026-12-18T22:08:12.433848+00:00",
+        "evidence": {
+          "reason": "BAR0 needs an assigned, aligned 512-byte memory resource BAR0 needs exactly one covering upstream memory window BAR4 needs an assigned, aligned 32768-byte memory resource BAR4 needs exactly one covering upstream memory window",
+          "status": "BLOCKED"
+        },
+        "idle": true,
+        "name": "pcie-dma.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": null,
+              "bytes": 512,
+              "flags": "0x14220c",
+              "live_address": "0x0",
+              "start": "0x0",
+              "status": "FAIL"
+            },
+            "BAR4": {
+              "bus_address": null,
+              "bytes": 32768,
+              "flags": "0x14220c",
+              "live_address": "0x0",
+              "start": "0x0",
+              "status": "FAIL"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:e001",
+          "pci_id": "1172:e001",
+          "problems": [
+            "BAR0 needs an assigned, aligned 512-byte memory resource",
+            "BAR0 needs exactly one covering upstream memory window",
+            "BAR4 needs an assigned, aligned 32768-byte memory resource",
+            "BAR4 needs exactly one covering upstream memory window"
+          ],
+          "profile": "dma",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "FAIL",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:08:12.432064+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:08:12.432064+00:00",
+        "status": "BLOCKED"
+      },
+      "pcie-native.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "generation": 3,
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "width": 8
+          },
+          "sha256": "5e20e507a20ee18531db2f90f3fc451cd09eb36cc1c43d5a9913efbdfb1e538f",
+          "start": "2026-12-18T22:11:36+00:00"
+        },
+        "end": "2026-12-18T22:14:59.018314+00:00",
+        "evidence": {
+          "mps": 128,
+          "rc": 0,
+          "smoke_bytes_each": 4,
+          "status": "PASS"
+        },
+        "idle": true,
+        "name": "pcie-native.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR0": {
+              "bus_address": "0xdf200000",
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0xdf200000",
+              "start": "0xdf200000",
+              "status": "PASS"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a149",
+          "pci_id": "1172:a149",
+          "problems": [],
+          "profile": "native",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "PASS",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:14:58.989082+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:14:58.989082+00:00",
+        "status": "PASS"
+      },
+      "pcie-pio.sof": {
+        "aer_after": {
+          "endpoint": null,
+          "upstream": null
+        },
+        "device": {
+          "measurements": {
+            "bypass_bits": [
+              32,
+              32,
+              1024
+            ],
+            "capture_ir": "01",
+            "generation": 3,
+            "idcode": "0x02E240DD",
+            "samples": 30,
+            "signature": "0x48455043",
+            "width": 8
+          },
+          "sha256": "691214470eea32c4e89047cec9461352af624599dc96b0557a3e05cfd47df958",
+          "start": "2026-12-18T22:08:13+00:00"
+        },
+        "end": "2026-12-18T22:11:35.706430+00:00",
+        "evidence": {
+          "reason": "BAR2 needs an assigned, aligned 4096-byte memory resource BAR2 needs exactly one covering upstream memory window",
+          "status": "BLOCKED"
+        },
+        "idle": true,
+        "name": "pcie-pio.sof",
+        "pcie": {
+          "aer": {
+            "endpoint": null,
+            "upstream": null
+          },
+          "bars": {
+            "BAR2": {
+              "bus_address": null,
+              "bytes": 4096,
+              "flags": "0x40200",
+              "live_address": "0x0",
+              "start": "0x0",
+              "status": "FAIL"
+            }
+          },
+          "bdf": "0000:02:00.0",
+          "command": "0x0",
+          "driver": null,
+          "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+          "link": "PASS",
+          "link_actual": "gen3x8",
+          "link_target": "gen3x8",
+          "live_id": "1172:a148",
+          "pci_id": "1172:a148",
+          "problems": [
+            "BAR2 needs an assigned, aligned 4096-byte memory resource",
+            "BAR2 needs exactly one covering upstream memory window"
+          ],
+          "profile": "pio",
+          "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+          "speed": "8.0 GT/s PCIe",
+          "status": "FAIL",
+          "upstream": "0000:00:01.1",
+          "upstream_speed": "8.0 GT/s PCIe",
+          "upstream_width": 8,
+          "utc": "2026-12-18T22:11:35.704736+00:00",
+          "width": 8
+        },
+        "start": "2026-12-18T22:11:35.704736+00:00",
+        "status": "BLOCKED"
+      }
+    },
+    "restored": true,
+    "started": "2026-12-18T22:00:04+00:00",
+    "status": "INCOMPLETE"
+  },
+  "python": "3.12.3",
+  "recovery": "PASS",
+  "started": "2026-12-18T21:21:34+00:00",
+  "station": "Linux x86_64",
+  "tools": {
+    "jtagconfig": true,
+    "openFPGALoader": true,
+    "quartus_pgm": true,
+    "quartus_stp": true
+  },
+  "version": "1.4.0"
+}

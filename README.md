@@ -4,43 +4,11 @@ The board target is **HawkEye-20G-480 PCB 5B23**, with an **Arria 10 GX
 `10AX048E4F29E3SG`**. These projects exercise board clocks, both 10G SFP+
 cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
 
-## Test a used card with Run All
+## Check a used board
 
-[Open the executed notebook](bringup/HawkEye.ipynb) for the 5B23 board's
-JTAG readings, DDR4 coverage and timing, PCIe link and host checks, and
-optional SFP+ loopbacks. Each result is attached to a release file.
-The notebook distinguishes live measurements, historical comparisons,
-calculated bandwidth and RTL simulation.
-
-[Download v1.4.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.4.0)
-and follow the [installation and test guide](bringup/README.md).
-The ZIP, RPM and DEB each contain **eight SOFs, two SVFs**, scripts,
-the notebook and the [Farm](bringup/farm_dma/) and [Pi 5](bringup/pi_dma/)
-Linux DMA driver sources. Drivers are built on demand for the
-running kernel. GitHub's automatic source archives omit bitfiles.
-
-| Machine | Package | First check after installation |
-| --- | --- | --- |
-| Farm PCIe host, AlmaLinux 9.8 x86-64 | RPM | `hawkeye-pcie --profile native` |
-| USB-Blaster I station, Raspberry Pi OS 13 Trixie, 32-bit or 64-bit | DEB | `hawkeye-check` |
-| Either system without package installation | ZIP | `python3 hawkeye.py` or `python3 pcie.py --profile native` |
-
-The first JTAG check preserves the current design. The two SVF designs
-use openFPGALoader alone. The full **Run All** sequence also needs
-Quartus Programmer and Signal Tap on the JTAG station. Other systems
-can use the Python host checks locally or over SSH.
-
-**Confirm only on an idle 5B23 with the reference SO-DIMM.** Run All
-replaces volatile SRAM, interrupts PCIe and overwrites both DDR banks.
-It checks the available interfaces and attempts to finish on native
-scatter PCIe. DDR4-2400T exceeds the fitted memory rating and requires
-an explicit opt-in. SFP+ is optional and comes last.
-
-Gen3 ×1, ×2, ×4 and ×8 pass the default link check. Use
-`--link gen3x8` to require all eight lanes. Data transfer has separate
-prerequisites. For a Pi 5 with Gen3 ×1 already enabled, see
-[Pi DMA setup](bringup/README.md#raspberry-pi-dma).
-[Validation and limits](bringup/VALIDATION.md)
+The [command-line checks](bringup/README.md) cover the USB-Blaster I,
+JTAG chain and Linux PCIe enumeration. Use a dedicated idle card.
+[Recorded results and limitations](bringup/VALIDATION.md)
 
 ## Open in Quartus
 

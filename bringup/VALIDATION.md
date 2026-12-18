@@ -1,14 +1,16 @@
-# HawkEye bring-up kit v1.4.0
+# HawkEye bring-up validation
 
-[View the executed notebook](HawkEye.ipynb) or [set up your own run](README.md).
-The notebook tests files from the release in sequence. Each device check
-includes chip and cable discovery. Current PCIe data tests require a
-matching live and cached identity, a valid BAR map and a compatible host.
-Section 16 stores a structured record in the output metadata.
+## v1.5.0 programmer selection and independent tests
+
+The release includes paired files for each design. The SOFs, clock.svf and native.svf are unchanged from v1.4.0. Six new SVFs were generated and checked using the [conversion script](prepare_images.py). Do not interpret the original SOF results as measurements of those new SVFs.
+
+On December 18 the USB-Blaster moved to the Farm host. Quartus Programmer 26.3 loaded native.sof there in 196.73 seconds. Signal Tap and openFPGALoader 0.13.1 each reported 30/30 native Gen3 ×8 samples. The original PCIe command, BAR state and boot were verified after the load. The new selector independently read this native monitor via each tool path. The new per-image driver handoff has been exercised with simulated receipts. The hardware throughput numbers below refer to the original multi-image driver session.
+
+[Original measurement data](captures/measurements.json)
 
 ## Physical board • 2026-12-18
 
-The notebook's first run started at **21:21:34 UTC** and
+The first run started at **21:21:34 UTC** and
 ended at **21:59:44 UTC**. It used a single USB-Blaster I,
 openFPGALoader v0.13.1, Quartus Prime Pro 26.3 and the
 AlmaLinux 9.8 Farm root complex. Both optional tests were selected.
@@ -36,11 +38,6 @@ accessing BAR memory. Clock profiles were restored by register readback.
 An independent recheck confirmed the native scatter monitor, same boot,
 idle command flags and original resource state on handoff.
 
-The published acquisition outputs came from the local notebook kernel.
-The report cells consume that run's saved JSON checkpoint. The device
-records are preserved with the notebook. Changes to host transfer handling
-after the first pass do not turn those blocked attempts into successes.
-
 ### Attended Farm transfer run
 
 On the first attended pass (2026-12-18T22:00:04+00:00 to 2026-12-18T22:18:20+00:00), native transfers completed. The integrated DMA and PIO designs trained at Gen3 ×8 but had no assigned BARs. Both generated designs have PCI class zero. [Linux resource sorting](https://github.com/torvalds/linux/blob/v5.14/drivers/pci/setup-bus.c#L168-L185) skips this class. The first pass restored the board. Its complete measurements are preserved under `previous_farm_dma`.
@@ -58,8 +55,6 @@ Kernel `5.14.0-687.65.1.el9_8.x86_64`, 2026-12-18T22:18:47+00:00 to 2026-12-18T2
 | `pcie-dma.sof` | DUPLEX combined | PASS | 6.184461, 6.197685, 6.183850 | 6.184461 |
 | `pcie-native.sof` | 4 bytes each way | PASS | — | — |
 | `pcie-pio.sof` | Two BAR2 sweeps with restore | PASS | — | — |
-
-The integrated medians including preparation and checking were 0.859 GB/s H2C, 0.919 GB/s C2H and 1.038 GB/s combined duplex. The integrated figures in the table use the sum of submission-to-completion intervals. The notebook reports wall rates including data preparation and verification. Native scatter uses 96 MiB per timed trial with 2,048 completed descriptors. No optical, sustained network or direct Pi throughput is inferred from these measurements.
 
 **Farm result** · BELOW_TARGET. The Gen3 ×8 scatter gate requires 6.301538 GB/s in each trial. PASS in the integrity column indicates correct data. The integrated image has a −63 ps setup violation in its build report. See [the project notes](../pcie_probe/README.md). The host did not expose AER counters.
 
@@ -101,7 +96,7 @@ the cycle count for decimal GB/s.
 | 256 B, periodic backpressure | 4,221,067 | 4,221,066 | 4,221,066 |
 
 The hardware scatter tester stopped at IOMMU group lookup on December 6.
-That earlier test produced no hardware rate. The notebook accepts the output
+That earlier test produced no hardware rate. The log reader accepts the output
 of a separately run [scatter benchmark](../pcie_native/README.md#scatter-dma-benchmark).
 Its reader checks all three trials and the integrity and completion markers
 before reporting a pass. The DDR4 and SFP+ readers also check the original
@@ -140,10 +135,7 @@ Both [Pi OS](https://www.raspberrypi.com/software/operating-systems/) runtimes
 came from the December 18, 2026 Lite images. The ARM loaders used a local
 XVC server to detect the expected TAP, accept all three BYPASS patterns
 and reject a one-bit comparison error. The tests did not boot a Pi, install
-with APT on a Pi, or exercise physical Pi USB, JTAG or PCIe. A local
-Jupyter kernel executed all 21 code cells offline. The test suite checks
-saved results, load cancellation, the host-only path with a simulated
-tool response, log imports and JSON export.
+with APT on a Pi, or exercise physical Pi USB, JTAG or PCIe.
 
 ### Gen3 width checks in v1.3.0
 
@@ -225,43 +217,3 @@ The native status layout follows [the native wrapper](../pcie_native/hawkeye_pci
 and [the monitor reader](../pcie_probe/read_link.tcl).
 The native design can perform DMA when driven by host software. Run All attempts transfers only after host validation. Firmware
 that shares a PCI ID still needs a separate image check.
-
-## Maintainer packaging
-
-From the repository root, generate programming-only vectors from the two
-original clock and scatter SOFs, with the clock frequency reported by the USB-Blaster I backend.
-Use `clock.sof` and `native.sof` below as local names for those inputs.
-Verify their digests against the table above. Build the DEB with
-`dpkg-deb` and the RPM on AlmaLinux 9 with `rpm-build` installed.
-Use a separate output directory per format and then collect all eight
-SOFs, two SVFs, the notebook, three packages and their checksums.
-Put all original SOFs in the working directory under the names shown above.
-
-```sh
-mkdir -p build
-quartus_cpf -c -q 24.0MHz -g 1.8 -n p clock.sof build/clock.svf
-quartus_cpf -c -q 24.0MHz -g 1.8 -n p native.sof build/native.svf
-python3 -B bringup/prepare_images.py build/clock.svf build/native.svf build/images
-cp clock.sof native.sof ddr1600.sof ddr2400t.sof pcie-pio.sof pcie-dma.sof pcie-native.sof sfp.sof build/images/
-python3 -B -m unittest discover -s bringup
-python3 -B bringup/package.py build/images build/zip
-python3 -B bringup/package.py build/images build/deb --format deb
-python3 -B bringup/package.py build/images build/rpm --format rpm
-mkdir -p build/dist
-cp build/zip/*.zip build/deb/*.deb build/rpm/*.rpm build/dist/
-cp build/images/*.sof build/images/*.svf build/dist/
-cp bringup/HawkEye.ipynb build/dist/
-cat build/zip/SHA256SUMS build/deb/SHA256SUMS build/rpm/SHA256SUMS > build/dist/SHA256SUMS
-(cd build/dist && sha256sum *.sof *.svf HawkEye.ipynb >> SHA256SUMS)
-(cd build/dist && sha256sum -c SHA256SUMS)
-```
-
-`prepare_images.py` verifies the data vector digests, instruction sequence
-and configuration status mask, joins wrapped vectors, strips the build
-path and adds an IDCODE check and final TAP reset. The runner verifies the
-whole SVF before passing a private copy to the loader. The packages are
-unsigned and include checksums for the extracted files.
-
-A fresh compile can produce different bytes. Review the fitted design,
-timing, configuration vectors and identifiers and revalidate all affected
-profiles before updating any pinned values for another release.

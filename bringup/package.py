@@ -10,11 +10,12 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 if __package__:
-    from . import ddr_test, hawkeye, interfaces
+    from . import ddr_test, hawkeye, interfaces, paired
 else:
     import ddr_test
     import hawkeye
     import interfaces
+    import paired
 
 NAME = "hawkeye-bringup"
 VERSION = hawkeye.VERSION
@@ -23,19 +24,23 @@ SHARE = f"usr/share/{NAME}"
 COMMANDS = {"hawkeye-check": "hawkeye.py", "hawkeye-pcie": "pcie.py",
             "hawkeye-host-test": "host_test.py"}
 KIT = (
-    "README.md", "VALIDATION.md", "HawkEye.ipynb", "clock_profile.tcl",
+    "README.md", "VALIDATION.md",
+    "clock_profile.tcl", "quartus_probe.py", "probe_native.tcl", "test_quartus_probe.py",
+    "programmers.py", "test_programmers.py", "prepare_images.py", "test_prepare_images.py",
+    "paired.py", "test_paired.py",
     "pi_benchmark.py", "test_pi_benchmark.py",
     "pi_dma/pi_host.h", "pi_dma/native/hawkeye_pi_scatter.c", "pi_dma/native/Makefile",
     "pi_dma/vendor/hawkeye_pi_vendor.c", "pi_dma/vendor/Makefile",
-    "farm_benchmark.py", "test_farm_benchmark.py", "farm_dma/farm_session.py", "farm_dma/COPYING",
+    "farm_dma/COPYING",
     "farm_dma/windows/hawkeye_windows.c", "farm_dma/windows/Makefile",
     "farm_dma/native/hawkeye_scatter.c", "farm_dma/native/Makefile",
     "farm_dma/vendor/hawkeye_vendor.c", "farm_dma/vendor/Makefile",
-    "hawkeye.py", "run_all.py", "ddr_test.py", "interfaces.py",
+    "hawkeye.py", "ddr_test.py", "interfaces.py",
     "pcie.py", "pio.py", "host_test.py", "ddr_log.py", "scatter_log.py", "sfp_log.py",
-    "test_hawkeye.py", "test_run_all.py", "test_ddr_test.py", "test_interfaces.py",
+    "test_hawkeye.py", "test_ddr_test.py", "test_interfaces.py",
     "test_pcie.py", "test_pio.py", "test_host_test.py", "test_ddr_log.py",
-    "test_scatter_log.py", "test_sfp_log.py", "test_notebook.py", "test_vendor_bandwidth.py",
+    "test_scatter_log.py", "test_sfp_log.py", "test_vendor_bandwidth.py",
+    "captures/measurements.json",
     "captures/ddr1600.txt", "captures/ddr2400t.txt", "captures/sfp.txt", "captures/pio.json",
 )
 # Retain the sibling directories used by Tcl's relative source commands.
@@ -61,6 +66,7 @@ def payload(images):
     for module in (ddr_test, interfaces):
         for profile in module.SOF_SHA256:
             files[f"images/{profile}.sof"] = module.image(profile, images)
+            files[f"images/{profile}.svf"] = paired.image(f"{profile}.svf", images)
     files["SHA256SUMS"] = "".join(f"{sha256(data).hexdigest()}  {path}\n"
                                     for path, data in files.items()).encode()
     return files
@@ -68,7 +74,7 @@ def payload(images):
 
 def portable(files, output):
     name = f"{NAME}-v{VERSION}"
-    archive = output / (name + ".zip")
+    archive = output / (name + "-cli.zip")
     with ZipFile(archive, "w") as kit:
         for path, data in files.items():
             info = ZipInfo(f"{name}/{path}")
@@ -98,7 +104,7 @@ def deb(tree, output):
     (tree / "DEBIAN").mkdir(mode=0o755)
     size = sum((f.stat().st_size + 1023) // 1024 for f in tree.rglob("*") if f.is_file())
     (tree / "DEBIAN/control").write_text(f"""Package: {NAME}
-Version: {VERSION}-1
+Version: {VERSION}-2
 Architecture: all
 Section: electronics
 Priority: optional
@@ -110,10 +116,11 @@ Recommends: openfpgaloader (>= 0.13.1)
 Description: Gidel HawkEye-20G-480 5B23 board diagnostics
  Use hawkeye-check for JTAG and hawkeye-pcie for PCIe enumeration.
  hawkeye-host-test PROFILE --transfer runs the selected PIO or DMA test.
- Includes the notebook, ten programming files and optional DMA driver
- sources. Full coverage requires Quartus and a configured PCIe host.
+ Includes archived results, eight paired SOF and
+ SVF designs and optional DMA driver sources. Full coverage requires
+ Quartus and a configured PCIe host.
 """)
-    package = output / f"{NAME}_{VERSION}-1_all.deb"
+    package = output / f"{NAME}_{VERSION}-2_all.deb"
     subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "-z4", "--build", tree, package], check=True)
     return package
 
@@ -124,7 +131,7 @@ def rpm(tree, output):
     commands = "\n".join("/usr/bin/" + name for name in COMMANDS)
     spec.write_text(f"""Name: {NAME}
 Version: {VERSION}
-Release: 1%{{?dist}}
+Release: 2%{{?dist}}
 Summary: Gidel HawkEye-20G-480 5B23 board diagnostics
 License: NOASSERTION
 URL: {URL}
@@ -135,8 +142,9 @@ Requires: python3 >= 3.9
 %description
 Use hawkeye-check for JTAG and hawkeye-pcie for PCIe enumeration.
 hawkeye-host-test PROFILE --transfer runs the selected PIO or DMA test.
-Includes the notebook, ten programming files and optional DMA driver
-sources. Full coverage requires Quartus and a configured PCIe host.
+Includes archived results, eight paired SOF and
+SVF designs and optional DMA driver sources. Full coverage requires
+Quartus and a configured PCIe host.
 
 %install
 mkdir -p "%{{buildroot}}"

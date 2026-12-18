@@ -75,15 +75,42 @@ def program_locked(profile, data, lock_fd, report, selected=None):
     return selected
 
 
-def quartus_stp(script, args, selected, lock_fd, timeout=120):
+def quartus_stp(script, args, selected, lock_fd, timeout=120, on_line=None):
     name = hw.quartus_cable(selected, lock_fd)
-    process = subprocess.run(["quartus_stp", "-t", str(script), *args], timeout=timeout,
-                             env=dict(os.environ, HAWKEYE_JTAG_CABLE=name), pass_fds=(lock_fd,),
-                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                             text=True, errors="replace")
+    cmd = ["quartus_stp", "-t", str(script), *args]
+    opts = dict(env=dict(os.environ, HAWKEYE_JTAG_CABLE=name), pass_fds=(lock_fd,),
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, errors="replace")
+    if on_line is None:
+        process = subprocess.run(cmd, timeout=timeout, **opts)
+        output = process.stdout
+    else:
+        # Drain stdout while the Tcl script is polling both hardware counters.
+        # Always wait for the reader before the clock context can unwind.
+        lines = []
+        errors = []
+        def observe():
+            for line in process.stdout:
+                lines.append(line)
+                if not errors:
+                    try:
+                        on_line(line)
+                    except Exception as exc:
+                        errors.append(exc)
+        with subprocess.Popen(cmd, **opts) as process:
+            reader = threading.Thread(target=observe)
+            reader.start()
+            try:
+                process.wait(timeout=timeout)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                reader.join()
+        if errors:
+            raise errors[0]
+        output = "".join(lines)
     if hw.cable() != selected:
         raise OSError("USB-Blaster changed during the test")
-    output = process.stdout
     if (process.returncode or "Quartus Prime Signal Tap was successful. 0 errors" not in output
             or re.search(r"(?im)^\s*Error\b|\b(unsuccessful|failed|[1-9][0-9]* errors?)\b", output)):
         first = re.search(r"(?m)^BANK_[AB]_STRESS_ERROR .*", output)
@@ -93,15 +120,16 @@ def quartus_stp(script, args, selected, lock_fd, timeout=120):
 
 
 @contextmanager
-def clock_profile(profile, selected, lock_fd, report=None):
+def clock_profile(profile, selected, lock_fd, report=None, on_line=None):
     """Save before the first clock write. Never release the cable between setup and recovery."""
     if profile not in (*SOF_SHA256, "sfp"):
         raise ValueError("Unknown clock profile")
 
     def read():
+        options = {"on_line": on_line} if on_line else {}
         if profile == "sfp":
-            return quartus_stp(SFP, [], selected, lock_fd)
-        return quartus_stp(STRESS, [profile[3:]], selected, lock_fd, timeout=960)
+            return quartus_stp(SFP, [], selected, lock_fd, **options)
+        return quartus_stp(STRESS, [profile[3:]], selected, lock_fd, timeout=960, **options)
 
     # Treat a normal shell hangup or termination like Ctrl+C, so Python
     # unwinds the context before exiting. Preserve application handlers.

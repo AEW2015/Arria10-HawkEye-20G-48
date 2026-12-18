@@ -21,9 +21,8 @@ __pycache__/
 /clockchip_probe/skills/
 /sfp_fabric_probe/skills/
 
-# Extracted diagnostic images and notebook session state
+# Extracted diagnostic images
 *.svf
-.ipynb_checkpoints/
 
 # Local Linux kernel module builds
 /bringup/*_dma/**/*.o

@@ -147,7 +147,7 @@ The scatter host tester also passed its VFIO mock.
 
 ### December 18, 2026 · Kernel DMA
 
-The [executed notebook](../bringup/HawkEye.ipynb) includes live host
+The [validation report](../bringup/VALIDATION.md) includes live host
 measurements from the trusted Farm card at 8 GT/s ×8. The native smoke
 image passed its four-byte round trip. Native scatter passed completion,
 payload and guard checks but missed the 6.301538 GB/s target. The test
