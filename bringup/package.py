@@ -20,7 +20,9 @@ SHARE = f"usr/share/{NAME}"
 def payload(images):
     root = Path(__file__).resolve().parent
     files = {file: (root / file).read_bytes() for file in
-             ("README.md", "HawkEye.ipynb", "hawkeye.py", "pcie.py", "test_hawkeye.py", "test_pcie.py")}
+             ("README.md", "HawkEye.ipynb", "hawkeye.py", "pcie.py",
+              "ddr_log.py", "scatter_log.py", "sfp_log.py", "test_hawkeye.py", "test_pcie.py",
+              "test_ddr_log.py", "test_scatter_log.py", "test_sfp_log.py", "test_notebook.py")}
     for profile in hawkeye.SHA256:
         files[f"images/{profile}.svf"] = hawkeye.image(profile, images)
     files["SHA256SUMS"] = "".join(f"{sha256(data).hexdigest()}  {path}\n"

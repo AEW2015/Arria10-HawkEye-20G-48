@@ -1,24 +1,73 @@
-# HawkEye bring-up kit v1.1.0
+# HawkEye bring-up kit v1.2.0
+
+The [published notebook](HawkEye.ipynb) opens with the reference outputs
+saved in Part A. Its 17 sections include two plots, a memory address decoder
+and a calculator for physical sweep data. Part B keeps personal results
+separate. The December 18 notebook run used archived measurements and
+simulator counts, with no new programming or hardware tests.
+
+## Memory and PCIe reference data
+
+The December 6, 2026 DDR4 runs used the board and memory geometry in the
+[reference record](../evidence/VALIDATION.md). These are the final A and B
+samples from the stress logs and the minimum **modeled** margins from the
+corresponding Quartus Report DDR summary files. Each final status was
+`0xE5`. The 1600 and 2400T runs each ended with `HAWKEYE_FULL_SPAN_PASS`.
+
+| Rate and bank | Reference (Hz) | Verified (MiB) | Read / write (ps per edge) | Command / DQS gating / write leveling (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| 1600 A | 200,000,000 | 4,096 | +76 / +94 | +339 / +910 / +222 |
+| 1600 B | 200,002,560 | 16,384 | +54 / +74 | +329 / +900 / +211 |
+| 2400T A | 299,998,720 | 4,096 | −23 / +11 | +131 / +493 / +72 |
+| 2400T B | 300,003,840 | 16,384 | −46 / −9 | +121 / +483 / +61 |
+
+The counter totals cover four passes per bank. Polling began partway
+through stress. The logs cannot establish a memory transfer rate. The
+EMIF Toolkit did not return physical read or write eye widths.
+
+The PIO test used a separate BAR2 scratch design. Both host sweeps read
+back the expected words at offsets `0x000`, `0x040`, `0x100` and `0x3FC`
+and restored the original contents. This test had no transfer timer.
+
+The PCIe plot uses the following 250 MHz [RTL testbench](../pcie_native/native_sg_tb.sv)
+cycle counts from `FULL_SCATTER_WORKLOAD_PASS`. Each seed transferred a
+simulated 100,663,296 bytes. Divide by four nanoseconds per clock and by
+the cycle count for decimal GB/s.
+
+| Payload and receiver | Trial 1 | Trial 2 | Trial 3 |
+| --- | ---: | ---: | ---: |
+| 128 B, ready | 3,936,259 | 3,936,259 | 3,936,259 |
+| 256 B, ready | 3,543,043 | 3,543,043 | 3,543,043 |
+| 256 B, periodic backpressure | 4,221,067 | 4,221,066 | 4,221,066 |
+
+The hardware scatter tester stopped at IOMMU group lookup on December 6.
+There is no board DMA bandwidth figure. The notebook accepts the output
+of a separately run [scatter benchmark](../pcie_native/README.md#scatter-dma-benchmark).
+Its reader checks all three trials and the integrity and completion markers
+before reporting a pass. The DDR4 and SFP+ readers also check the original
+per-sample evidence. Log validation alone cannot verify a file's origin.
 
 ## OS and package verification
 
-The [v1.1.0 release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0)
+The [v1.2.0 release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0)
 uses the same two FPGA images as v1.0.0. These software checks ran on
 December 18, 2026 without interrupting another user's hardware session.
 
 | Target | Test and result |
 | --- | --- |
-| Farm, AlmaLinux 9.8 x86-64 | Verified the ZIP and its contents and ran all 24 tests with the host's Python 3.9.25. No installation or hardware access. |
-| Clean AlmaLinux 9.8 container | Built and installed the RPM with DNF. Both command wrappers, RPM verification, internal checksums and all 24 tests passed. Also built openFPGALoader v0.13.1 for optional USB use. |
-| Raspberry Pi OS Lite 13 Trixie, arm64 | Ran all 24 tests from the extracted DEB with the image's Python 3.13.5 under QEMU user emulation. Tested Debian openFPGALoader 0.13.1-1 against a simulated TAP. |
+| Farm, AlmaLinux 9.8 x86-64 | Verified the ZIP and its contents and ran all 41 tests with the host's Python 3.9.25. No installation or hardware access. |
+| Clean AlmaLinux 9.8 container | Built and installed the RPM with DNF. Both command wrappers, RPM verification, internal checksums and all 41 tests passed. Also built openFPGALoader v0.13.1 for optional USB use. |
+| Raspberry Pi OS Lite 13 Trixie, arm64 | Ran all 41 tests from the extracted DEB with the image's Python 3.13.5 under QEMU user emulation. Tested Debian openFPGALoader 0.13.1-1 against a simulated TAP. |
 | Raspberry Pi OS Lite 13 Trixie, armhf | Repeated the same tests with the 32-bit Python 3.13.5 runtime and Raspbian openFPGALoader 0.13.1-1. All passed. |
 
 Both [Pi OS](https://www.raspberrypi.com/software/operating-systems/) runtimes
 came from the December 18, 2026 Lite images. The ARM loaders used a local
 XVC server to detect the expected TAP, accept all three BYPASS patterns
 and reject a one-bit comparison error. The tests did not boot a Pi, install
-with APT on a Pi, or exercise physical Pi USB, JTAG or PCIe. The notebook
-was exercised separately with simulated tool output.
+with APT on a Pi, or exercise physical Pi USB, JTAG or PCIe. A local
+Jupyter kernel executed all 20 code cells offline. The test suite checks
+saved results, load cancellation, the host-only path with a simulated
+tool response, log imports and JSON export.
 
 The default target stays at Gen3 ×8. The native monitor expects
 `0x00007F0F` for Gen3 ×8, `0x00006C2F` for Gen2 ×1 and `0x00007E2F` for
@@ -84,7 +133,7 @@ original SOFs, with the clock frequency reported by the USB-Blaster I backend.
 Use `clock.sof` and `native.sof` below as local names for those inputs.
 Verify their digests against the table above. Build the DEB with
 `dpkg-deb` and the RPM on AlmaLinux 9 with `rpm-build` installed.
-Use a separate output directory per format and then collect all seven
+Use a separate output directory per format and then collect all eight
 artifacts and their checksums.
 
 ```sh
@@ -99,8 +148,9 @@ python3 -B bringup/package.py build/images build/rpm --format rpm
 mkdir -p build/dist
 cp build/zip/*.zip build/deb/*.deb build/rpm/*.rpm build/dist/
 cp build/images/clock.svf build/images/native.svf clock.sof native.sof build/dist/
+cp bringup/HawkEye.ipynb build/dist/
 cat build/zip/SHA256SUMS build/deb/SHA256SUMS build/rpm/SHA256SUMS > build/dist/SHA256SUMS
-(cd build/dist && sha256sum clock.svf native.svf clock.sof native.sof >> SHA256SUMS)
+(cd build/dist && sha256sum clock.svf native.svf clock.sof native.sof HawkEye.ipynb >> SHA256SUMS)
 (cd build/dist && sha256sum -c SHA256SUMS)
 ```
 

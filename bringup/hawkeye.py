@@ -14,7 +14,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 IDCODE = 0x02E240DD
 LOADER = ["openFPGALoader", "-c", "usb-blaster", "--misc-device", "02e240dd,10,HawkEye"]
 USB = Path("/sys/bus/usb/devices")

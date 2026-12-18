@@ -1,6 +1,6 @@
 # Check a used HawkEye-20G-480
 
-Start with a JTAG check that preserves the running design. For a stronger test, load two known designs into volatile FPGA memory and check their responses. The [release kit](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0) includes both designs and runs without Quartus.
+Start with a JTAG check that preserves the running design. For a stronger test, load two known designs into volatile FPGA memory and check their responses. The [release kit](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0) includes both designs and runs without Quartus.
 
 **Choose by where the card is plugged in.** In the split setup, the Pi runs USB JTAG and the AlmaLinux machine contains the card. Only the machine with the card runs the host check. The installed commands `hawkeye-check` and `hawkeye-pcie` accept the same options as `python3 hawkeye.py` and `python3 pcie.py` respectively.
 
@@ -12,7 +12,7 @@ Start with a JTAG check that preserves the running design. For a stronger test, 
 | `python3 hawkeye.py --check-native` | The kit's native monitor is still responding and the link passes again | No |
 | `python3 pcie.py --profile native` | Linux and live configuration agree on device identity and BAR0, with Gen3 ×8 at both ends | No |
 
-**Scope.** These checks screen for common faults. They cannot authenticate a used card, establish the contents of its flash, or certify long-term reliability. DDR4, SFP+, flash, DMA, PCIe payload integrity and clock frequency accuracy remain untested. For those interfaces, start with the [reference projects and validation limits](https://github.com/AEW2015/Arria10-HawkEye-20G-48/tree/bringup-v1.1.0#run-the-tests).
+**Scope.** These checks screen for common faults. They cannot authenticate a used card, establish the contents of its flash, or certify long-term reliability. DDR4, SFP+, flash, DMA, PCIe payload integrity and clock frequency accuracy remain untested. For those interfaces, start with the [reference projects and validation limits](https://github.com/AEW2015/Arria10-HawkEye-20G-48/tree/bringup-v1.2.0#run-the-tests).
 
 ## 1. Set up a test station
 
@@ -21,14 +21,14 @@ Start with a JTAG check that preserves the running design. For a stronger test, 
 * Use Python 3.9 or newer. The JTAG station needs [openFPGALoader](https://trabucayre.github.io/openFPGALoader/guide/install.html) with USB-Blaster support, `--misc-device` and exactly one USB-Blaster I (`09fb:6001`). The PCIe host check works with Python alone.
 * Reserve the board and close other JTAG clients. The tool takes a nonblocking per-user lock at `~/.cache/quartus-jtag/arria10.lock` and respects `arria10.payload-hold` in the same directory. These only coordinate cooperating processes. Follow your lab's bench reservation procedure as well.
 
-Download the [release asset](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0) for your OS and the accompanying **SHA256SUMS** into a new directory. Check the downloaded files with `sha256sum --ignore-missing -c SHA256SUMS` and confirm your file shows `OK`. The packages are unsigned. Each contains both images, the CLI, tests and notebook. Allow about 100 MiB for installation and another 50 MiB of temporary storage for a load.
+Download the [release asset](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0) for your OS and the accompanying **SHA256SUMS** into a new directory. Check the downloaded files with `sha256sum --ignore-missing -c SHA256SUMS` and confirm your file shows `OK`. The packages are unsigned. Each contains both images, the CLI, tests and notebook. Allow about 100 MiB for installation and another 50 MiB of temporary storage for a load.
 
 ### AlmaLinux 9.8 x86-64 on the farm
 
 The RPM provides both commands. The PCIe host needs no USB cable, third-party repository, Quartus installation or driver for this test. With the native image running and the bench reserved, use
 
 ```sh
-sudo dnf install ./hawkeye-bringup-1.1.0-1.el9.noarch.rpm
+sudo dnf install ./hawkeye-bringup-1.2.0-1.el9.noarch.rpm
 hawkeye-pcie --profile native --link gen3x8
 ```
 
@@ -40,7 +40,7 @@ The same `all.deb` works with either user space. APT installs the ARM build of [
 
 ```sh
 sudo apt update
-sudo apt install ./hawkeye-bringup_1.1.0-1_all.deb openfpgaloader
+sudo apt install ./hawkeye-bringup_1.2.0-1_all.deb openfpgaloader
 openFPGALoader -V
 hawkeye-check
 ```
@@ -52,8 +52,8 @@ For a permissions failure, check the packaged udev rules and `id -nG`. On a head
 The automatic GitHub source archives omit the images. With `unzip` and the dependencies for your role installed, run
 
 ```sh
-unzip hawkeye-bringup-v1.1.0.zip
-cd hawkeye-bringup-v1.1.0
+unzip hawkeye-bringup-v1.2.0.zip
+cd hawkeye-bringup-v1.2.0
 sha256sum -c SHA256SUMS
 # On the JTAG station
 python3 hawkeye.py
@@ -63,7 +63,17 @@ python3 pcie.py --profile native
 
 On the JTAG station expect `PASS  JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns`. Stop here if you need to preserve the running design. The script verifies the full ID from the wire, checks the instruction capture bits, then compares two 32-bit and one 1024-bit BYPASS scans. It only resets the JTAG state machine. See the [Arria 10 JTAG instruction table](https://docs.altera.com/r/docs/683461/current/arria-10-core-fabric-and-general-purpose-i/os-handbook/supported-jtag-instruction).
 
-Open **HawkEye.ipynb** in a local Jupyter environment beside the scripts. For a native package, copy the notebook from `/usr/share/hawkeye-bringup/` to a writable directory before opening it. Use `pcie` mode on a host without a cable. Its default **Run All** performs the JTAG check. Set the mode in the notebook to choose another test. Jupyter is optional. The remaining commands use ZIP filenames. Substitute the installed commands as described above.
+### Read the saved results or check another card
+
+[Open HawkEye.ipynb on GitHub](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.2.0/bringup/HawkEye.ipynb) to read the recorded results without installing Jupyter. The standalone notebook includes the outputs and two plots. The charts distinguish timing budgets from physical windows and simulated PCIe rates from hardware measurements.
+
+For local use, open a copy of the notebook beside the extracted scripts in Jupyter. If you installed the RPM or DEB, copy it from `/usr/share/hawkeye-bringup/` to a writable folder. The included outputs are visible without Matplotlib. Install Matplotlib 3.6 or newer in the kernel environment to regenerate the charts.
+
+* **Part A, sections 1–12** explains the reference readings. The default `reference` mode keeps **Run All** offline.
+* **Part B, sections 13–15** runs your chosen test. Set `mode` to `jtag` on the Pi or `pcie` on the farm. Both SRAM loads require explicit confirmation. Keep `link = "gen3x8"` for a farm slot.
+* **Sections 16–17** can import the text output of one DDR4 stress run, one dual SFP+ run and one native scatter benchmark, then save your own JSON separately. The kit checks logs from those procedures. It never initiates DDR writes, loopback or DMA.
+
+The remaining commands use ZIP filenames. Substitute the installed commands as described above.
 
 ## 2. Exercise the FPGA and clock chip
 

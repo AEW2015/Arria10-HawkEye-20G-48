@@ -6,7 +6,13 @@ cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
 
 ## Check a used board without Quartus
 
-[Download v1.1.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0)
+[Open the notebook with saved results](bringup/HawkEye.ipynb) to see the
+reference card's clock readings, DDR4 address ranges and timing margins,
+SFP+ loopback, PCIe windows and bandwidth calculations. The notebook shows
+the BAR0 failure alongside the passing checks and labels simulated rates.
+Its default **Run All** works offline.
+
+[Download v1.2.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0)
 and follow the [installation and test guide](bringup/README.md).
 
 | Machine | Package | First check after installation |
@@ -16,7 +22,7 @@ and follow the [installation and test guide](bringup/README.md).
 | Either system without package installation | ZIP | `python3 hawkeye.py` or `python3 pcie.py --profile native` |
 
 All three packages include the two openFPGALoader bitstreams.
-The [release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0)
+The [release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.2.0)
 also offers the clock probe and native PCIe design individually in
 `.svf` and Quartus `.sof` formats, with SHA-256 checksums.
 
@@ -24,7 +30,7 @@ The default JTAG test preserves the running design. The optional Si5338
 and native PCIe SRAM tests each replace it. Keep the Gen3 ×8 target when
 the board is in the farm, even when a Pi supplies USB JTAG. The guide also
 covers single-lane tests with a Pi as the PCIe host.
-[Notebook](bringup/HawkEye.ipynb) · [Validation and limits](bringup/VALIDATION.md)
+[Validation and limits](bringup/VALIDATION.md)
 
 ## Open in Quartus
 
