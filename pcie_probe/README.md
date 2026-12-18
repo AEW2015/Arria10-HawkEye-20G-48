@@ -44,6 +44,33 @@ descriptors. The elapsed times are smoke-test diagnostics.
 The software uses the [Arria 10 descriptor controller registers](https://docs.altera.com/r/docs/683425/18.0/arria-10-or-cyclone-10-gx-avalon-memory-mapped-avalon-mm-dma-interface-for-pci-express-solutions-user-guide/read-dma-descriptor-controller-registers)
 with the BAR and address map of the installed integrated example.
 
+## Measure DMA bandwidth
+
+Follow the VFIO setup above and start with a fresh `pcie-dma.sof` load.
+Use the same host executable and the correct PCI address.
+
+```sh
+./build/dma_smoke --vendor-bandwidth 0000:02:00.0
+```
+
+The benchmark submits 1,024 batches of eight 2 KiB descriptors per
+trial. It compares the entire payload for three 16 MiB trials in each
+mode. Duplex transfers 16 MiB each way at once. Divide payload bytes
+by elapsed nanoseconds for decimal GB/s. The timed intervals cover
+submission through completion. Wall time includes setup and checking.
+
+On the Gen3 ×8 Farm, the attended kernel test verified every payload
+word in all nine trials. Medians were 3.141 GB/s H2C, 3.546 GB/s C2H
+and 6.184 GB/s summed across both directions in duplex. Including
+preparation, reverse transfers and checks, the corresponding medians
+were 0.859, 0.919 and 1.038 GB/s. These are measurements of the
+integrated controller and on-chip RAM under this workload.
+
+For a trusted board the kit also includes [Farm](../bringup/farm_dma/)
+and [Pi 5](../bringup/pi_dma/) drivers. See the
+[driver prerequisites](../bringup/README.md#attended-farm-benchmark)
+and the [saved hardware results](../bringup/VALIDATION.md).
+
 ## PIO diagnostic
 
 Run `./scripts/prepare.sh pcie-pio` to generate the separate BAR2 example.

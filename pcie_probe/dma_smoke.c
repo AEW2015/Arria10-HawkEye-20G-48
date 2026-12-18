@@ -1,5 +1,6 @@
 /* Linux VFIO exerciser for the vendor and native HawkEye DMA images. */
 #define _GNU_SOURCE
+#define _FILE_OFFSET_BITS 64
 #include <endian.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -24,7 +25,6 @@ enum {
     EP_FIFO_LOW = 0x08, EP_FIFO_HIGH = 0x0c, LAST_DESC = 0x10,
     RD_FIFO = 0x01000000, WR_FIFO = 0x01002000,
     BLOCK_BYTES = 2048, BLOCKS = 8, DATA_BYTES = BLOCK_BYTES * BLOCKS,
-    RING_ENTRIES = 128,
     H2C_TABLE = 0, C2H_TABLE = 0x2000,
     H2C_PAYLOAD = 0x4000, C2H_PAYLOAD = 0x8000,
     MAPPING_BYTES = 0x10000,
@@ -120,28 +120,13 @@ static int open_endpoint(const char *bdf, int container)
     return fd;
 }
 
-static void make_table(uint32_t *table, unsigned first, uint64_t source, uint64_t dest)
-{
-    for (unsigned n = 0; n < BLOCKS; n++) {
-        unsigned id = first + n;
-        /* 128 completion words precede the 32-byte descriptor records. */
-        table[id] = 0;
-        uint32_t *record = table + RING_ENTRIES + id * 8;
-        uint64_t src = source + n * BLOCK_BYTES, dst = dest + n * BLOCK_BYTES;
-        record[0] = htole32((uint32_t)src);
-        record[1] = htole32((uint32_t)(src >> 32));
-        record[2] = htole32((uint32_t)dst);
-        record[3] = htole32((uint32_t)(dst >> 32));
-        record[4] = htole32((BLOCK_BYTES / 4) | (id << 18));
-    }
-}
-
 static void arm(uint64_t regs, uint64_t table, uint32_t fifo)
 {
     write32(regs + RC_TABLE_LOW, (uint32_t)table);
     write32(regs + RC_TABLE_HIGH, (uint32_t)(table >> 32));
-    write32(regs + EP_FIFO_LOW, fifo);
     write32(regs + EP_FIFO_HIGH, 0);
+    /* Writing EP_FIFO_LOW latches the descriptor table base. */
+    write32(regs + EP_FIFO_LOW, fifo);
 }
 
 static int64_t monotonic_ns(void)
@@ -152,14 +137,17 @@ static int64_t monotonic_ns(void)
     return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec;
 }
 
+#include "vendor_bandwidth.h"
+
 static void test_phase(void *memory, uint64_t control, uint64_t scratch,
                        unsigned first, bool h2c, bool c2h)
 {
-    uint32_t *rd = (uint32_t *)((char *)memory + H2C_TABLE);
-    uint32_t *wr = (uint32_t *)((char *)memory + C2H_TABLE);
+    struct vendor_io io = {&control, memory, iova, vendor_doorbell};
+    struct vendor_ring rd = {(uint32_t *)memory + H2C_TABLE / 4, first};
+    struct vendor_ring wr = {(uint32_t *)memory + C2H_TABLE / 4, first};
     uint32_t *out = (uint32_t *)((char *)memory + H2C_PAYLOAD);
     uint32_t *in = (uint32_t *)((char *)memory + C2H_PAYLOAD);
-    unsigned last = first + BLOCKS - 1;
+    uint64_t elapsed = 0;
     for (unsigned word = 0; word < DATA_BYTES / 4; word++) {
         if (h2c)
             out[word] = htole32(0x5b230000U ^ (first << 20) ^ word);
@@ -169,23 +157,8 @@ static void test_phase(void *memory, uint64_t control, uint64_t scratch,
     }
     if (c2h)
         (void)read32(scratch + DATA_BYTES);
-    if (h2c)
-        make_table(rd, first, iova + H2C_PAYLOAD, 0);
-    if (c2h)
-        make_table(wr, first, DATA_BYTES, iova + C2H_PAYLOAD);
-    atomic_thread_fence(memory_order_seq_cst);
-    int64_t start = monotonic_ns();
-    if (h2c)
-        write32(control + RD_CSR + LAST_DESC, last);
-    if (c2h)
-        write32(control + WR_CSR + LAST_DESC, last);
-    while ((h2c && !((volatile uint32_t *)rd)[last]) ||
-           (c2h && !((volatile uint32_t *)wr)[last])) {
-        if (monotonic_ns() - start > INT64_C(2000000000))
-            die("DMA completion timed out. Reload the test SOF before retrying.");
-    }
-    int64_t elapsed = monotonic_ns() - start;
-    atomic_thread_fence(memory_order_seq_cst);
+    if (vendor_submit(&io, h2c ? &rd : NULL, c2h ? &wr : NULL, 0, DATA_BYTES, &elapsed))
+        die("DMA completion or timing failed. Reload the test SOF before retrying.");
 
     for (unsigned word = 0; word < DATA_BYTES / 4; word++) {
         if (h2c && read32(scratch + word * 4) != le32toh(out[word])) {
@@ -197,7 +170,7 @@ static void test_phase(void *memory, uint64_t control, uint64_t scratch,
             exit(EXIT_FAILURE);
         }
     }
-    printf("%s PASS bytes_per_direction=%u elapsed_ns=%" PRId64 "\n",
+    printf("%s PASS bytes_per_direction=%u elapsed_ns=%" PRIu64 "\n",
            h2c && c2h ? "DUPLEX" : h2c ? "H2C" : "C2H", DATA_BYTES, elapsed);
 }
 
@@ -364,8 +337,9 @@ int main(int argc, char **argv)
 {
     bool scatter = argc == 3 && !strcmp(argv[1], "--sg-write");
     bool native = scatter || (argc == 3 && !strcmp(argv[1], "--native"));
-    if (argc != 2 && !native)
-        die("Usage: dma_smoke [--native|--sg-write] DOMAIN:BUS:SLOT.FUNCTION");
+    bool bandwidth = argc == 3 && !strcmp(argv[1], "--vendor-bandwidth");
+    if (argc != 2 && !native && !bandwidth)
+        die("Usage: dma_smoke [--native|--sg-write|--vendor-bandwidth] DOMAIN:BUS:SLOT.FUNCTION");
     int container = open("/dev/vfio/vfio", O_RDWR | O_CLOEXEC);
     if (container < 0)
         sysdie("Open VFIO container");
@@ -408,9 +382,7 @@ int main(int argc, char **argv)
     if (pwrite(device, &command, sizeof(command), config_base + PCI_COMMAND) != sizeof(command))
         sysdie("Enable PCI memory decoding");
     if (!native) {
-        if ((read32(control + RD_CSR + LAST_DESC) & 0xff) != 0xff ||
-            (read32(control + WR_CSR + LAST_DESC) & 0xff) != 0xff)
-            die("DMA queues are not at reset. Reload the test SOF.");
+        vendor_enable_writeback(control);
         arm(control + RD_CSR, iova + H2C_TABLE, RD_FIFO);
         arm(control + WR_CSR, iova + C2H_TABLE, WR_FIFO);
     }
@@ -423,6 +395,10 @@ int main(int argc, char **argv)
     }
     if (native) {
         test_native(memory, control, test_iova);
+        return EXIT_SUCCESS;
+    }
+    if (bandwidth) {
+        test_vendor_bandwidth(memory, control);
         return EXIT_SUCCESS;
     }
     test_phase(memory, control, scratch, 0, true, false);

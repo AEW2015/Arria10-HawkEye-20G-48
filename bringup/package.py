@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the same verified scripts and SRAM vectors as a ZIP, DEB or RPM."""
+"""Package the scripts, verified SRAM images and bench captures as a ZIP, DEB or RPM."""
 
 import argparse
 from hashlib import sha256
@@ -9,22 +9,58 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-import hawkeye
+if __package__:
+    from . import ddr_test, hawkeye, interfaces
+else:
+    import ddr_test
+    import hawkeye
+    import interfaces
 
 NAME = "hawkeye-bringup"
 VERSION = hawkeye.VERSION
 URL = "https://github.com/AEW2015/Arria10-HawkEye-20G-48"
 SHARE = f"usr/share/{NAME}"
+COMMANDS = {"hawkeye-check": "hawkeye.py", "hawkeye-pcie": "pcie.py",
+            "hawkeye-host-test": "host_test.py"}
+KIT = (
+    "README.md", "VALIDATION.md", "HawkEye.ipynb", "clock_profile.tcl",
+    "pi_benchmark.py", "test_pi_benchmark.py",
+    "pi_dma/pi_host.h", "pi_dma/native/hawkeye_pi_scatter.c", "pi_dma/native/Makefile",
+    "pi_dma/vendor/hawkeye_pi_vendor.c", "pi_dma/vendor/Makefile",
+    "farm_benchmark.py", "test_farm_benchmark.py", "farm_dma/farm_session.py", "farm_dma/COPYING",
+    "farm_dma/windows/hawkeye_windows.c", "farm_dma/windows/Makefile",
+    "farm_dma/native/hawkeye_scatter.c", "farm_dma/native/Makefile",
+    "farm_dma/vendor/hawkeye_vendor.c", "farm_dma/vendor/Makefile",
+    "hawkeye.py", "run_all.py", "ddr_test.py", "interfaces.py",
+    "pcie.py", "pio.py", "host_test.py", "ddr_log.py", "scatter_log.py", "sfp_log.py",
+    "test_hawkeye.py", "test_run_all.py", "test_ddr_test.py", "test_interfaces.py",
+    "test_pcie.py", "test_pio.py", "test_host_test.py", "test_ddr_log.py",
+    "test_scatter_log.py", "test_sfp_log.py", "test_notebook.py", "test_vendor_bandwidth.py",
+    "captures/ddr1600.txt", "captures/ddr2400t.txt", "captures/sfp.txt", "captures/pio.json",
+)
+# Retain the sibling directories used by Tcl's relative source commands.
+PROJECTS = (
+    "scripts/jtag_cable.tcl", "clockchip_probe/read_probe.tcl", "clockchip_probe/si5338_io.tcl",
+    "clockchip_probe/read_clockchip.tcl", "clockchip_probe/program_profile.tcl",
+    "ddr4_probe/read_memory_stress.tcl", "ddr4_probe/read_traffic_test.tcl",
+    "ddr4_probe/setup_bank_b_clock.tcl", "sfp_fabric_probe/read_status.tcl",
+    "sfp_fabric_probe/setup_gck0_clock.tcl", "pcie_probe/read_link.tcl",
+)
 
 
 def payload(images):
     root = Path(__file__).resolve().parent
-    files = {file: (root / file).read_bytes() for file in
-             ("README.md", "HawkEye.ipynb", "hawkeye.py", "pcie.py",
-              "ddr_log.py", "scatter_log.py", "sfp_log.py", "test_hawkeye.py", "test_pcie.py",
-              "test_ddr_log.py", "test_scatter_log.py", "test_sfp_log.py", "test_notebook.py")}
-    for profile in hawkeye.SHA256:
-        files[f"images/{profile}.svf"] = hawkeye.image(profile, images)
+    files = {path: (root / path).read_bytes() for path in KIT}
+    for name in ("dma_smoke.c", "vendor_bandwidth.h"):
+        files[name] = (root.parent / "pcie_probe" / name).read_bytes()
+    for path in PROJECTS:
+        files[f"projects/{path}"] = (root.parent / path).read_bytes()
+    for profile in hawkeye.SOF_SHA256:
+        for fmt in ("svf", "sof"):
+            files[f"images/{profile}.{fmt}"] = hawkeye.image(profile, images, fmt)
+    for module in (ddr_test, interfaces):
+        for profile in module.SOF_SHA256:
+            files[f"images/{profile}.sof"] = module.image(profile, images)
     files["SHA256SUMS"] = "".join(f"{sha256(data).hexdigest()}  {path}\n"
                                     for path, data in files.items()).encode()
     return files
@@ -49,9 +85,9 @@ def stage(files, tree):
         dest.write_bytes(data)
         dest.chmod(0o644)
     (tree / "usr/bin").mkdir()
-    for command, script in (("hawkeye-check", "hawkeye.py"), ("hawkeye-pcie", "pcie.py")):
+    for command, script in COMMANDS.items():
         dest = tree / "usr/bin" / command
-        dest.write_text(f'#!/bin/sh\nexec /usr/bin/python3 -B /{SHARE}/{script} "$@"\n')
+        dest.write_text(f'#!/bin/sh\nexec /usr/bin/python3 -EsB /{SHARE}/{script} "$@"\n')
         dest.chmod(0o755)
     for directory in tree.rglob("*"):
         if directory.is_dir():
@@ -71,9 +107,11 @@ Homepage: {URL}
 Installed-Size: {size}
 Depends: python3 (>= 3.9)
 Recommends: openfpgaloader (>= 0.13.1)
-Description: Gidel HawkEye-20G-480 5B23 JTAG and PCIe diagnostics
- Includes a read-only PCIe check, openFPGALoader-based JTAG tests,
- optional volatile FPGA images and a Jupyter notebook.
+Description: Gidel HawkEye-20G-480 5B23 board diagnostics
+ Use hawkeye-check for JTAG and hawkeye-pcie for PCIe enumeration.
+ hawkeye-host-test PROFILE --transfer runs the selected PIO or DMA test.
+ Includes the notebook, ten programming files and optional DMA driver
+ sources. Full coverage requires Quartus and a configured PCIe host.
 """)
     package = output / f"{NAME}_{VERSION}-1_all.deb"
     subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "-z4", "--build", tree, package], check=True)
@@ -83,10 +121,11 @@ Description: Gidel HawkEye-20G-480 5B23 JTAG and PCIe diagnostics
 def rpm(tree, output):
     # Build inside the target distribution. Leave the checked payload as-is.
     spec = tree.parent / f"{NAME}.spec"
+    commands = "\n".join("/usr/bin/" + name for name in COMMANDS)
     spec.write_text(f"""Name: {NAME}
 Version: {VERSION}
 Release: 1%{{?dist}}
-Summary: Gidel HawkEye-20G-480 5B23 JTAG and PCIe diagnostics
+Summary: Gidel HawkEye-20G-480 5B23 board diagnostics
 License: NOASSERTION
 URL: {URL}
 BuildArch: noarch
@@ -94,16 +133,17 @@ Requires: python3 >= 3.9
 %global __brp_python_bytecompile %{{nil}}
 
 %description
-Read-only PCIe check, openFPGALoader-based JTAG tests, optional volatile
-FPGA images and a Jupyter notebook. The host check needs only Python 3.
+Use hawkeye-check for JTAG and hawkeye-pcie for PCIe enumeration.
+hawkeye-host-test PROFILE --transfer runs the selected PIO or DMA test.
+Includes the notebook, ten programming files and optional DMA driver
+sources. Full coverage requires Quartus and a configured PCIe host.
 
 %install
 mkdir -p "%{{buildroot}}"
 cp -a "%{{_topdir}}/tree/usr" "%{{buildroot}}/"
 
 %files
-/usr/bin/hawkeye-check
-/usr/bin/hawkeye-pcie
+{commands}
 /{SHARE}
 """)
     subprocess.run(["rpmbuild", "--define", f"_topdir {tree.parent}", "-bb", spec], check=True)

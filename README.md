@@ -4,16 +4,20 @@ The board target is **HawkEye-20G-480 PCB 5B23**, with an **Arria 10 GX
 `10AX048E4F29E3SG`**. These projects exercise board clocks, both 10G SFP+
 cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
 
-## Check a used board without Quartus
+## Test a used card with Run All
 
-[Open the notebook with saved results](bringup/HawkEye.ipynb) to see the
-reference card's clock readings, DDR4 address ranges and timing margins,
-PCIe windows and bandwidth calculations. The notebook shows
-the BAR0 failure alongside the passing checks and labels simulated rates.
-Its default **Run All** works offline.
+[Open the executed notebook](bringup/HawkEye.ipynb) for the 5B23 board's
+JTAG readings, DDR4 coverage and timing, PCIe link and host checks, and
+optional SFP+ loopbacks. Each result is attached to a release file.
+The notebook distinguishes live measurements, historical comparisons,
+calculated bandwidth and RTL simulation.
 
-[Download v1.3.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0)
+[Download v1.4.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.4.0)
 and follow the [installation and test guide](bringup/README.md).
+The ZIP, RPM and DEB each contain **eight SOFs, two SVFs**, scripts,
+the notebook and the [Farm](bringup/farm_dma/) and [Pi 5](bringup/pi_dma/)
+Linux DMA driver sources. Drivers are built on demand for the
+running kernel. GitHub's automatic source archives omit bitfiles.
 
 | Machine | Package | First check after installation |
 | --- | --- | --- |
@@ -21,16 +25,21 @@ and follow the [installation and test guide](bringup/README.md).
 | USB-Blaster I station, Raspberry Pi OS 13 Trixie, 32-bit or 64-bit | DEB | `hawkeye-check` |
 | Either system without package installation | ZIP | `python3 hawkeye.py` or `python3 pcie.py --profile native` |
 
-All three packages include the two openFPGALoader bitstreams.
-The [release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0)
-also offers the clock probe and native PCIe design individually in
-`.svf` and Quartus `.sof` formats, with SHA-256 checksums.
+The first JTAG check preserves the current design. The two SVF designs
+use openFPGALoader alone. The full **Run All** sequence also needs
+Quartus Programmer and Signal Tap on the JTAG station. Other systems
+can use the Python host checks locally or over SSH.
 
-The default JTAG test preserves the running design. The optional Si5338
-and native PCIe SRAM tests each replace it. The default PCIe check accepts a stable
-Gen3 ×1, ×2, ×4 or ×8 link and reports the negotiated width. Use
-`--link gen3x8` to require all eight lanes. SFP+ loopback is optional
-and appears at the end of the notebook.
+**Confirm only on an idle 5B23 with the reference SO-DIMM.** Run All
+replaces volatile SRAM, interrupts PCIe and overwrites both DDR banks.
+It checks the available interfaces and attempts to finish on native
+scatter PCIe. DDR4-2400T exceeds the fitted memory rating and requires
+an explicit opt-in. SFP+ is optional and comes last.
+
+Gen3 ×1, ×2, ×4 and ×8 pass the default link check. Use
+`--link gen3x8` to require all eight lanes. Data transfer has separate
+prerequisites. For a Pi 5 with Gen3 ×1 already enabled, see
+[Pi DMA setup](bringup/README.md#raspberry-pi-dma).
 [Validation and limits](bringup/VALIDATION.md)
 
 ## Open in Quartus
@@ -140,9 +149,16 @@ card-to-host and overlapping traffic. The DMA project is the vendor baseline
 for this board. The [native DMA example](pcie_native/README.md) keeps the
 Gen3 ×8 Hard IP and exercises a custom application over Avalon-ST.
 The native smoke and scatter images both enumerated as `1172:a149` at
-8 GT/s ×8 with 4 KiB assigned to BAR0. The validation host exposed zero
-IOMMU groups, so the DMA transfer tests and scatter bandwidth measurement
-remain open. [Hardware and simulation results](evidence/VALIDATION.md)
+8 GT/s ×8 with 4 KiB assigned to BAR0. The Farm exposed no IOMMU
+groups. On the trusted bench we used the [kernel driver procedure](bringup/README.md#attended-farm-benchmark).
+
+The live Gen3 ×8 test verified all nine integrated DMA trials. Median
+payload rates were **3.141 GB/s host to card**, **3.546 GB/s card to
+host** and **6.184 GB/s combined duplex**. The integrated image uses
+on-chip RAM and has a −63 ps setup violation in the build report.
+The separate native scatter test passed data checks but missed the
+6.302 GB/s speed target. [Hardware measurements](bringup/VALIDATION.md)
+· [Earlier tests and simulation](evidence/VALIDATION.md)
 
 ### Optional SFP+ electrical loopback
 

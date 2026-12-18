@@ -1,0 +1,40 @@
+{
+  "profile": "pio",
+  "pci_id": "1172:a148",
+  "status": "PASS",
+  "source_commit": "b65774daa86ff0a4a6b852b07e37d49e6d2fd6ff",
+  "sof_sha256": "691214470eea32c4e89047cec9461352af624599dc96b0557a3e05cfd47df958",
+  "source_log_sha256": "6acbbb9bdaadefd2360d5ab195937f6a4d77ef15575023b7b552041241da8480",
+  "before_utc": "2026-12-06T14:27:27Z",
+  "after_utc": "2026-12-06T14:27:48Z",
+  "log_mtime_utc": "2026-12-06T14:27:40.659132Z",
+  "timing": "Host snapshots bracket both sweeps. The log records no individual sweep times or transfer durations.",
+  "sweeps": [
+    {
+      "sweep": 1,
+      "speed": "8.0 GT/s PCIe",
+      "width": 8,
+      "bar2_size": 4096,
+      "bar2_readback": {
+        "0x000": "0x4841574b",
+        "0x040": "0x89abcdef",
+        "0x100": "0x01234567",
+        "0x3fc": "0xa5a55a5a"
+      },
+      "readback_and_restore": "PASS"
+    },
+    {
+      "sweep": 2,
+      "speed": "8.0 GT/s PCIe",
+      "width": 8,
+      "bar2_size": 4096,
+      "bar2_readback": {
+        "0x000": "0x4841574b",
+        "0x040": "0x89abcdef",
+        "0x100": "0x01234567",
+        "0x3fc": "0xa5a55a5a"
+      },
+      "readback_and_restore": "PASS"
+    }
+  ]
+}

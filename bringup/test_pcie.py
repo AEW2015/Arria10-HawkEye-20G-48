@@ -182,6 +182,22 @@ class TestPcie(unittest.TestCase):
         self.image(0xa149, {0: (0xdf200000, 4096, 0x40200)}, 0xdf200000)
         self.assertEqual(pcie.check()["status"], "FAIL")
 
+    def test_pi5_gen3x1_at_translated_zero(self):
+        (self.port / "vendor").write_text("0x14e4")
+        (self.port / "device").write_text("0x2712")
+        for node in (self.port, self.device):
+            (node / "current_link_width").write_text("1")
+        cpu = 0x1b00000000
+        self.bridge((cpu, 0), None)
+        self.image(0xa149, {0: (cpu, 4096, 0x40200)}, cpu)
+        report = pcie.check(link="gen3x1")
+        self.assertEqual(report["status"], "PASS", report)
+        self.assertEqual(report["bars"]["BAR0"]["bus_address"], "0x0")
+        self.image(0xe001, {0: (cpu + 32768, 512, 0x14220c), 4: (cpu, 32768, 0x14220c)}, cpu)
+        self.assertEqual(pcie.check(link="gen3x1")["status"], "PASS")
+        self.bridge((cpu, 0x40000000), None)
+        self.assertEqual(pcie.check(link="gen3x1")["status"], "FAIL")
+
     def test_config_differs_from_kernel(self):
         self.image(0xa148, {2: (0xdf200000, 4096, 0x40200)})
         config = self.device / "config"

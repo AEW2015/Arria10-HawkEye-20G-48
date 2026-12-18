@@ -145,12 +145,24 @@ The scatter host tester also passed its VFIO mock.
 
 ## Board results
 
+### December 18, 2026 · Kernel DMA
+
+The [executed notebook](../bringup/HawkEye.ipynb) includes live host
+measurements from the trusted Farm card at 8 GT/s ×8. The native smoke
+image passed its four-byte round trip. Native scatter passed completion,
+payload and guard checks but missed the 6.301538 GB/s target. The test
+used the [Farm driver](../bringup/farm_dma/native/) and an MPS of 128 B.
+See [per-file measurements](../bringup/VALIDATION.md) and the
+[Pi 5 driver](../bringup/pi_dma/native/) for direct Gen3 ×1 testing.
+
+### December 6, 2026 · VFIO preflight
+
 Linux enumerated each image as `1172:a149` at 8 GT/s ×8 and assigned its
 4 KiB BAR0 after a warm reboot. Each image recorded 30/30 JTAG samples
 in L0 with eight active lanes and the application out of reset.
 
 The host exposed zero IOMMU groups. Both the `--native` and `--sg-write`
 testers exited at the IOMMU-group lookup before accessing BAR0 or issuing
-DMA. The one-word hardware readback and the three hardware throughput
-trials remain unverified. The validation record includes the full-workload
-RTL simulation rates. [Validation record](../evidence/VALIDATION.md)
+DMA. That run supplied no hardware throughput data. The
+[earlier validation record](../evidence/VALIDATION.md) includes the
+full-workload RTL simulation rates.

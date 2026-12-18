@@ -24,3 +24,12 @@ __pycache__/
 # Extracted diagnostic images and notebook session state
 *.svf
 .ipynb_checkpoints/
+
+# Local Linux kernel module builds
+/bringup/*_dma/**/*.o
+/bringup/*_dma/**/*.ko
+/bringup/*_dma/**/*.cmd
+/bringup/*_dma/**/*.mod
+/bringup/*_dma/**/*.mod.c
+/bringup/*_dma/**/Module.symvers
+/bringup/*_dma/**/modules.order

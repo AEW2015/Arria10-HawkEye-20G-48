@@ -86,7 +86,7 @@ def bridge_windows(port):
     return windows
 
 
-def inspect_bar(index, expected, rows, config, windows, problems):
+def inspect_bar(index, expected, rows, config, windows, problems, translated_zero=False):
     before = len(problems)
     start, end, flags = (int(field, 16) for field in rows[index].split())
     size = end - start + 1 if start or end else 0
@@ -104,7 +104,7 @@ def inspect_bar(index, expected, rows, config, windows, problems):
     if bus is None or sum(base <= bus <= base + last - first for first, last, base in windows) != 1:
         problems.append(f"BAR{index} needs exactly one covering upstream memory window")
     elif (kind not in (0, 4) or (low & 15) != (flags & 15)
-          or not address or address != bus or address % expected):
+          or (not address and not translated_zero) or address != bus or address % expected):
         problems.append(f"BAR{index} live register disagrees with the expected memory allocation. "
                         "Check enumeration after SRAM configuration.")
     return {"status": "PASS" if len(problems) == before else "FAIL",
@@ -159,7 +159,10 @@ def inspect_endpoint(device, upstream, profile, report):
                         f"upstream reports {report['upstream_speed']} x{report['upstream_width']}.")
     rows = (device / "resource").read_text().splitlines()
     windows = bridge_windows(port)
-    report["bars"] = {f"BAR{i}": inspect_bar(i, size, rows, config, windows, problems)
+    # A Broadcom Pi bridge may translate a nonzero CPU resource to PCI
+    # address zero. Require a unique window and an exact live match above.
+    pi_bridge = cached_id(port) in ("14e4:2711", "14e4:2712")
+    report["bars"] = {f"BAR{i}": inspect_bar(i, size, rows, config, windows, problems, pi_bridge)
                       for i, size in PROFILES[actual][1].items()}
 
 

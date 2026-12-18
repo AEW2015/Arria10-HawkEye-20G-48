@@ -1,164 +1,219 @@
 # Check a used HawkEye-20G-480
 
-Start with a JTAG check that preserves the running design. For a stronger test, load two known designs into volatile FPGA memory and check their responses. The [release kit](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0) includes both designs and runs without Quartus.
+[Download the v1.4.0 kit](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.4.0) · [View the notebook](HawkEye.ipynb) · [Validation and limits](VALIDATION.md)
 
-**Choose by where the card is plugged in.** In the split setup, the Pi runs USB JTAG and the AlmaLinux machine contains the card. Only the machine with the card runs the host check. The installed commands `hawkeye-check` and `hawkeye-pcie` accept the same options as `python3 hawkeye.py` and `python3 pcie.py` respectively.
+**Reserve the bench, then start with `hawkeye-check`** or `python3 hawkeye.py` from the ZIP. This checks the JTAG chain while preserving the running FPGA design. Stop here if you need to keep its contents.
 
-| Test from the ZIP | A pass tells you | Changes the FPGA design |
+**Use [Run All](#run-all-in-jupyter) on an idle test bench** for clocks, memory, PCIe and optional SFP+ checks. The notebook verifies ten programming files and runs the supported tests after one confirmation. The checks can help you spot a faulty card. They cannot authenticate its origin, establish what is in flash or guarantee long-term reliability.
+
+## Set up the bench
+
+* Confirm **Gidel HawkEye-20G-480, PCB 5B23, Arria 10 GX `10AX048E4F29E3SG`** from the markings. The [HawkEye family](https://gidel.com/product/low-power-accelerator-board/) includes other variants with different pinouts. Check contacts, heatsink, cooling and power. Verify J1 orientation and cable voltage using the **Gidel HawkEye Data Book**, April 2021, Figure 5, p. 19.
+* Use a dedicated test host. A used board can boot an unknown design from flash. Connect it with power off. Use a slot wired for Gen3 ×8 to test every lane. For DDR, check the SO-DIMM against the reference geometry below.
+* Reserve the card, USB cable and PCIe host together. Close other JTAG clients. The scripts use a per-user lock at `~/.cache/quartus-jtag/arria10.lock` and respect `arria10.payload-hold` beside it. The lock covers individual operations by cooperating processes. Keep the bench reserved for the whole session.
+
+| Role | Where to run it | Requirements |
 | --- | --- | --- |
-| `python3 hawkeye.py` | One expected Arria 10 responds and shifts three data patterns correctly | No |
-| `python3 hawkeye.py --load clock --replace-sram` | Configuration succeeded, the board clock drives logic, and the Si5338 answers two ID reads | Yes |
-| `python3 hawkeye.py --load native --replace-sram` | Configuration succeeded and the PCIe monitor saw a stable Gen3 ×1, ×2, ×4 or ×8 link in L0 on 30 of 30 samples | Yes |
-| `python3 hawkeye.py --check-native` | The kit's native monitor is still responding and the link passes again | No |
-| `python3 pcie.py --profile native` | Linux and live configuration agree on device identity and BAR0, with matching Gen3 width at both ends | No |
+| JTAG and notebook | Linux machine with the USB cable | Python 3.9+, [openFPGALoader](https://trabucayre.github.io/openFPGALoader/guide/install.html) with `--misc-device` and exactly one USB-Blaster I (`09fb:6001`). Jupyter is optional for CLI use. |
+| All eight SOFs | JTAG station with Quartus | Arria 10 support, `jtagconfig`, `quartus_pgm` and `quartus_stp` on the kernel's PATH. The kit uses prebuilt designs. |
+| PCIe host | Linux computer containing the card | Python 3.9+ for enumeration. A sudo-capable operator and the [transfer prerequisites](#host-transfers) for active checks. |
 
-**Scope.** These checks screen for common faults. They cannot authenticate a used card, establish the contents of its flash, or certify long-term reliability. DDR4, SFP+, flash, DMA, PCIe payload integrity and clock frequency accuracy remain untested. For those interfaces, start with the [reference projects and validation limits](https://github.com/AEW2015/Arria10-HawkEye-20G-48/tree/bringup-v1.3.0#run-the-tests).
+On a split bench the Pi can run JTAG while the AlmaLinux farm host holds the card. The Pi can run the JTAG check and both SVF designs with openFPGALoader alone. For the full sequence, connect the USB cable to a Quartus-capable workstation. The notebook lists missing tools and skips the affected designs.
 
-## 1. Set up a test station
+## Install one package
 
-* Confirm **Gidel HawkEye-20G-480, PCB 5B23, Arria 10 GX 10AX048E4F29E3SG**. Check for damaged contacts, corrosion, loose parts and heatsink issues. A JTAG ID alone cannot confirm the board model or pinout. The [HawkEye family](https://gidel.com/product/low-power-accelerator-board/) includes other variants.
-* Use a dedicated test host for a card of unknown provenance. An unknown design may start from flash at power-up. Check power and cooling requirements and connect the target with power off. Verify J1 orientation and cable voltage compatibility using the **Gidel HawkEye Data Book**, April 2021, Figure 5, p. 19. Use a slot wired for at least Gen3 ×8 for the full PCIe test.
-* Use Python 3.9 or newer. The JTAG station needs [openFPGALoader](https://trabucayre.github.io/openFPGALoader/guide/install.html) with USB-Blaster support, `--misc-device` and exactly one USB-Blaster I (`09fb:6001`). The PCIe host check works with Python alone.
-* Reserve the board and close other JTAG clients. The tool takes a nonblocking per-user lock at `~/.cache/quartus-jtag/arria10.lock` and respects `arria10.payload-hold` in the same directory. These only coordinate cooperating processes. Follow your lab's bench reservation procedure as well.
+Download the matching release asset and **SHA256SUMS** into a fresh folder. Run `sha256sum --ignore-missing -c SHA256SUMS` and check that your package shows `OK`. The packages are unsigned. Each contains the scripts, notebook, tests, reference captures and ten files under `images/`. Allow about 250 MiB installed and at least 50 MiB of temporary storage per load. GitHub's automatic source archives omit the programming files.
 
-Download the [release asset](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.3.0) for your OS and the accompanying **SHA256SUMS** into a new directory. Check the downloaded files with `sha256sum --ignore-missing -c SHA256SUMS` and confirm your file shows `OK`. The packages are unsigned. Each contains both images, the CLI, tests and notebook. Allow about 100 MiB for installation and another 50 MiB of temporary storage for a load.
+The RPM and DEB install `hawkeye-check`, `hawkeye-pcie` and `hawkeye-host-test` under `/usr/bin/`. The notebook, images, optional driver **source** and test scripts are under `/usr/share/hawkeye-bringup/`. Both packages require Python 3.9 or newer. The DEB recommends openFPGALoader. Neither package sets up Jupyter, installs Quartus, compiles or inserts kernel modules, grants sudo privileges or changes PCIe boot settings.
 
 ### AlmaLinux 9.8 x86-64 on the farm
 
-The RPM provides both commands. The PCIe host needs no USB cable, third-party repository, Quartus installation or driver for this test. With the native image running and the bench reserved, use
-
 ```sh
-sudo dnf install ./hawkeye-bringup-1.3.0-1.el9.noarch.rpm
-hawkeye-pcie --profile native
+sudo dnf install ./hawkeye-bringup-1.4.0-1.el9.noarch.rpm
+hawkeye-pcie --json
 ```
 
-Use `--json` to save the result. The farm's actual devices can be selected explicitly with `--bdf` and `--upstream`. If installation is unavailable, use the ZIP or stream the host check over SSH as shown below. For a USB cable on AlmaLinux, see [optional loader setup](#optional-usb-jtag-on-almalinux-98).
+The host check reads PCI configuration and needs no USB cable or Quartus. For JTAG on AlmaLinux see [optional loader setup](#optional-usb-jtag-on-almalinux-98).
 
 ### Raspberry Pi OS 13 Trixie, 32-bit or 64-bit
 
-The same `all.deb` works with either user space. APT installs the ARM build of [openFPGALoader](https://packages.debian.org/trixie/openfpgaloader). Run the test as your normal user.
-
 ```sh
 sudo apt update
-sudo apt install ./hawkeye-bringup_1.3.0-1_all.deb openfpgaloader
+sudo apt install ./hawkeye-bringup_1.4.0-1_all.deb openfpgaloader
 openFPGALoader -V
 hawkeye-check
 ```
 
-For a permissions failure, check the packaged udev rules and `id -nG`. On a headless Pi with a `plugdev` rule, add the user to that group if needed with `sudo usermod -aG plugdev "$USER"`. Log out and back in, then reconnect the idle USB cable. Use a Pi with sufficient free RAM for large scans. The loader alone used about 260 MiB during a reference SRAM load.
+APT selects the ARM build of [openFPGALoader](https://packages.debian.org/trixie/openfpgaloader). Run diagnostics as your normal user. For USB access errors check the installed udev rules and `id -nG`. If a rule requires `plugdev`, use `sudo usermod -aG plugdev "$USER"`, log in again and reconnect the idle cable. Leave room for the kernel and loader in RAM. An earlier SVF load used about 260 MiB for the loader alone.
 
-### Portable ZIP on either system
-
-The automatic GitHub source archives omit the images. With `unzip` and the dependencies for your role installed, run
+### Portable ZIP
 
 ```sh
-unzip hawkeye-bringup-v1.3.0.zip
-cd hawkeye-bringup-v1.3.0
+unzip hawkeye-bringup-v1.4.0.zip
+cd hawkeye-bringup-v1.4.0
 sha256sum -c SHA256SUMS
-# On the JTAG station
 python3 hawkeye.py
-# On the PCIe host, with the native image running
-python3 pcie.py --profile native
 ```
 
-On the JTAG station expect `PASS  JTAG 0x02E240DD, capture-IR and 3 BYPASS patterns`. Stop here if you need to preserve the running design. The script verifies the full ID from the wire, checks the instruction capture bits, then compares two 32-bit and one 1024-bit BYPASS scans. It only resets the JTAG state machine. See the [Arria 10 JTAG instruction table](https://docs.altera.com/r/docs/683461/current/arria-10-core-fabric-and-general-purpose-i/os-handbook/supported-jtag-instruction).
+The first check expects one `0x02E240DD` device, instruction capture bits `01` and BYPASS scans of 32, 32 and 1,024 bits. It resets the JTAG state machine and leaves FPGA SRAM alone. See the [Arria 10 JTAG instructions](https://docs.altera.com/r/docs/683461/current/arria-10-core-fabric-and-general-purpose-i/os-handbook/supported-jtag-instruction).
 
-### Read the saved results or check another card
+## Run All in Jupyter
 
-[Open HawkEye.ipynb on GitHub](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.3.0/bringup/HawkEye.ipynb) to read the recorded results without installing Jupyter. The standalone notebook includes the outputs and two plots. The charts distinguish timing budgets from physical windows and simulated PCIe rates from hardware measurements.
+**Programming replaces FPGA SRAM, interrupts PCIe and can overwrite both DDR banks.** Stop workloads, DMA and drivers on the target first. Verify that PCI bus mastering is off. Have a known recovery path. The kit leaves flash untouched. The final native design cannot recover the previous contents of SRAM or DDR.
 
-For local use, open a copy of the notebook beside the extracted scripts in Jupyter. If you installed the RPM or DEB, copy it from `/usr/share/hawkeye-bringup/` to a writable folder. The included outputs are visible without Matplotlib. Install Matplotlib 3.6 or newer in the kernel environment to regenerate the charts.
+1. Open a writable copy of `HawkEye.ipynb` in regular JupyterLab or Jupyter Notebook. Use your **normal account**, including for the kernel. Leave the copy next to the extracted ZIP scripts. For the RPM or DEB, copy the notebook from `/usr/share/hawkeye-bringup/` into your working folder. Run the kernel on the JTAG station. Matplotlib 3.6+ is optional for charts.
+2. In the first code cell choose `host = "local"` for the same machine or set the SSH alias of the PCIe host. Remote checks use noninteractive SSH, so verify the host key and login first. For multiple cards set `bdf` and `upstream` to the endpoint and immediate bridge in lowercase `dddd:bb:dd.f` format. Use `lspci -Dnn` and `lspci -Dtv` on the host to find them. Leave `link = "gen3"` for any supported width or [require a width](#link-width-and-bandwidth).
+3. Keep `overclock = False` and `loopbacks = False` for the standard sequence. Enable **2400T** only if you accept the experimental memory overclock. Enable **SFP+** only with electrical loopbacks installed in **both J17 and J18**. Set `offline = True` to inspect the kit without device access.
+4. For optional **trusted-card DMA**, set `trusted_farm = True` or `pi_dma = True` in the first cell after reading the corresponding procedure below. Use at most one. Otherwise leave both off.
+5. Choose **Restart Kernel and Run All**. Check the inventory, initial PCIe state and JTAG results. Type **`5B23`** only when you confirm the correct idle board, memory geometry and selected operations. An empty answer cancels before programming. Keep the kernel, cable and power connected. Each load can take several minutes.
+6. **Save** the notebook. Review each device result, the corresponding host result and final recovery separately. Section 16 embeds the run in output metadata under `hawkeye`. Clearing outputs removes that record. Set `save_as` there to a new filename for a separate JSON export.
 
-* **Part A, sections 1–11** explains the reference readings. The default `reference` mode keeps **Run All** offline.
-* **Part B, sections 12–14** runs your chosen test. Set `mode` to `jtag` on the Pi or `pcie` on the farm. Both SRAM loads require explicit confirmation. Leave `link = "gen3"` for any supported Gen3 width.
-* **Sections 15–16** can import a DDR4 stress log and a native scatter benchmark, then save your own JSON separately.
-* **Part C, section 17** is optional. It contains the SFP+ reference run and a separate log import. You can skip it entirely.
+For a JSON checkpoint during programming, set `HAWKEYE_LOG` to a fresh writable file path in the kernel environment before starting. Each checkpoint replaces that file. Keep the original notebook if you want to preserve its saved outputs.
 
-The remaining commands use ZIP filenames. Substitute the installed commands as described above.
+### What the ten files exercise
 
-## 2. Exercise the FPGA and clock chip
+An inventory **PASS** checks file bytes only. The kit verifies the pinned SHA-256 again at load time. All loads start with openFPGALoader JTAG checks. Quartus Programmer loads the SOFs. The two SVFs let openFPGALoader load the same clock and scatter designs without Quartus.
 
-**Each load erases the current SRAM configuration, interrupts PCIe, and leaves the selected image running.** Stop workloads, DMA and drivers on the target first. Have a known-good way to restore your board. Keep power and the cable connected throughout each load, which can take several minutes. The tool never programs flash or writes a clock profile. Power cycling can reload whatever image the seller left in flash.
+| File under `images/` | Device check | Host transfer when available |
+| --- | --- | --- |
+| `clock.sof`, `clock.svf` | USERCODE and signature, then two fresh reads of Si5338 register 2 at I²C `0x71`. Low six ID bits must equal `0x26`. | No PCIe endpoint |
+| `ddr1600.sof` | DDR4-1600 training and four full passes over each bank | — |
+| `ddr2400t.sof` | Optional DDR4-2400T stress. Exceeds the onboard rating and has negative modeled timing margins. | — |
+| `pcie-pio.sof` | 30 stable L0 link samples | BAR2 scratch reads, writes and restoration |
+| `pcie-dma.sof` | 30 stable L0 link samples | Integrated DMA, three 16 MiB trials per direction for H2C, C2H and simultaneous transfers |
+| `pcie-native.sof` | 30 stable L0 samples with link up and reset released | Native DMA smoke test, one 32-bit word each way |
+| `native.svf`, `native.sof` | USERCODE, signature and 30 stable L0 samples | Native scatter benchmark, three 96 MiB card-to-host trials |
+| `sfp.sof` | Optional W24 reference within 1% of 156.25 MHz, 50/50 good sample pairs and zero first-error captures | — |
+
+**DDR4** requires onboard Bank A (1 GiB ×32) and the reference Bank B SO-DIMM (4 GiB ×64, single-rank non-ECC with ×16 components). Check the module SPD. Four passes total 4,096 and 16,384 MiB verified respectively. Those counters measure coverage. The clock probe alone does not measure frequency or verify PLL lock.
+
+**DDR and SFP+** temporarily change Si5338 settings. The helper saves the affected registers and checks their restoration by readback. The SFP+ test loads the image again with the reference clock running for calibration. Electrical loopback exercises the local paths only.
+
+**Final load** normally selects the native scatter design via `native.sof` or falls back to `native.svf` when the Quartus programming tools are unavailable. Device failures stop the sequence and the runner attempts this final load when cleanup permits. A final PASS covers the native check only. See [recovery](#recovery) for HOLD or an interrupted run.
+
+## Run one check from the command line
+
+Run these examples from the ZIP directory or `/usr/share/hawkeye-bringup/`. The installed commands `hawkeye-check`, `hawkeye-pcie` and `hawkeye-host-test` correspond to `hawkeye.py`, `pcie.py` and `host_test.py`. Add `--json` for machine-readable results.
+
+| Goal | Command |
+| --- | --- |
+| Preserve the current design | `python3 hawkeye.py` |
+| Recheck the running native scatter monitor | `python3 hawkeye.py --check-native` |
+| Read Linux PCIe state | `python3 pcie.py --profile native` |
+| Read a remote host from the ZIP | `ssh PCIE_HOST python3 - --profile native --json < pcie.py > host.json` |
+
+**Each command below replaces SRAM and leaves its chosen design running.** Pick one for the intended test. The DDR commands destroy both banks' contents.
+
+| Test | Command |
+| --- | --- |
+| Clock probe with openFPGALoader | `python3 hawkeye.py --load clock --replace-sram` |
+| Scatter monitor with Quartus | `python3 hawkeye.py --load native --format sof --replace-sram` |
+| DDR4-1600 | `python3 ddr_test.py --rate 1600 --replace-sram --overwrite-ddr` |
+| Experimental DDR4-2400T | `python3 ddr_test.py --rate 2400t --replace-sram --overwrite-ddr --allow-overclock` |
+| PIO link | `python3 interfaces.py pcie-pio --replace-sram` |
+| Integrated DMA link | `python3 interfaces.py pcie-dma --replace-sram` |
+| Native smoke link | `python3 interfaces.py pcie-native --replace-sram` |
+| Dual electrical loopback | `python3 interfaces.py sfp --replace-sram` |
+
+Both `--load` profiles default to `--format svf`. Use `--format sof` for Quartus. These JTAG commands leave host transfers to a separate step. The notebook uses `run_all.py` to coordinate the commands.
+
+### Host transfers
+
+The read-only `pcie.py` checks Linux and live PCI identity, link speed and width at both ends, and memory BAR assignments through the upstream bridge. It never opens BAR memory. Select one endpoint with `--bdf` and its bridge with `--upstream` when necessary.
+
+| Loaded design | `pcie.py --profile` | PCI ID and memory BARs | `hawkeye-host-test` profile |
+| --- | --- | --- | --- |
+| BAR2 PIO | `pio` | `1172:a148`, BAR2 4 KiB | `pcie-pio` |
+| Integrated DMA | `dma` | `1172:e001`, BAR0 512 B and BAR4 32 KiB | `pcie-dma` |
+| Native smoke | `native` | `1172:a149`, BAR0 4 KiB | `pcie-native` |
+| Native scatter | `native` | `1172:a149`, BAR0 4 KiB | `native` |
+
+`hawkeye-host-test PROFILE` checks enumeration by default. Add `--transfer` only for an exclusively reserved, freshly loaded matching design. The native images share a PCI ID. Confirm which file you loaded. For example, on the host with the PIO design active, substitute your actual addresses in this command.
 
 ```sh
-python3 hawkeye.py --load clock --replace-sram
+hawkeye-host-test pcie-pio --bdf 0000:02:00.0 --upstream 0000:00:01.1 --transfer --json
 ```
 
-The first test leaves the FPGA without a PCIe endpoint. It checks programming status, JTAG USERCODE, the probe signature, and two successive reads of Si5338 register 2 at I²C address `0x71`. The completion flag must change on each read, with zero error and low six ID bits `0x26`. This exercises logic driven from AA16. It does not test PLL lock or measure the clock rate.
-
-## 3. Check the slot and the PCIe host
-
-With the root complex powered and out of reset, run on the JTAG machine
-
-```sh
-python3 hawkeye.py --load native --replace-sram
-```
-
-The native scatter design comes from this repository. The default `--link gen3` accepts **Gen3 ×1, ×2, ×4 and ×8**. The tool probes the width once and checks that exact monitor word in 30 samples about 100 ms apart. Each sample must show link up, reset released and LTSSM L0. A narrower link passes without a warning. The tool never starts its DMA engine.
-
-On the **Linux PCIe host**, run
-
-```sh
-python3 pcie.py --profile native
-```
-
-If JTAG and PCIe are on different hosts, stream the script from the JTAG machine, replacing `PCIE_HOST` with your SSH destination.
-
-```sh
-ssh PCIE_HOST python3 - --profile native --json < pcie.py > host.json
-```
+* **PIO** requires an idle, unbound endpoint. `pio.py` checks four BAR2 words with complementary patterns in two sweeps, restores the words and verifies the original PCI command flags. Run All tries normal user access first. **Only if PIO access is denied** does it try `sudo -n /usr/bin/hawkeye-host-test` on the PCIe host with the selected profile and addresses. Install the RPM or DEB there for this fallback. It requires existing noninteractive sudo authorization. Keep the notebook and kernel under your normal account.
+* **Standard VFIO DMA** requires a hardware IOMMU, VFIO Type 1, an isolated group accessible to the operator, the endpoint bound to `vfio-pci`, sufficient locked memory, a C compiler and Linux VFIO headers. The host compiles the included `dma_smoke.c` and runs it as the user. The [scatter benchmark](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.4.0/pcie_native/README.md#scatter-dma-benchmark) requires Gen3 and at least 5 MiB of locked memory.
+* **Standard Run All** pins the endpoint and bridge before programming. This first pass leaves drivers and bus enumeration alone. An unbound host can pass the link check and report DMA **BLOCKED**. To test DMA separately, finish programming first, use the host's normal VFIO setup for that exact endpoint and run the matching host command with `--transfer`. Release the driver before any further programming.
 
 ### Link width and bandwidth
 
-The host requires 8 GT/s and the same width at both ends by default. The JSON field `link_target` records the request and `link_actual` records the stable negotiated link. Only the active lanes are tested. To check a specific slot width, give both tools the same strict option, such as `--link gen3x4`. These options do not change PCIe settings.
+The default `--link gen3` accepts 8 GT/s at ×1, ×2, ×4 or ×8. Only active lanes are tested. To require a particular width, give the same option to both JTAG and host checks. The benchmark targets below are 80% of the negotiated Gen3 encoding ceiling for each of three trials. A link check alone cannot establish bandwidth.
 
-| Gen3 width | Exact option | Native monitor word | Scatter target in GB/s |
+| Width | Exact option | Native monitor word | Scatter target in GB/s |
 | --- | --- | --- | ---: |
 | ×1 | `gen3x1` | `0x00007E2F` | 0.787692 |
 | ×2 | `gen3x2` | `0x00007E4F` | 1.575385 |
 | ×4 | `gen3x4` | `0x00007E8F` | 3.150769 |
 | ×8 | `gen3x8` | `0x00007F0F` | 6.301538 |
 
-The [separate scatter benchmark](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.3.0/pcie_native/README.md#scatter-dma-benchmark) uses 80% of the negotiated encoding ceiling for each of three trials. Those rates are targets. The kit's normal link and BAR checks do not measure bandwidth.
+For a card attached directly to a [Pi 5 PCIe connector](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-connector-for-pcie) at 5 GT/s ×1, use a suitable powered adapter and `--link gen2x1` at both ends. This configuration has software-only coverage. A Pi connected by USB alone supplies no PCIe link. Keep the farm slot's target when the card is in the farm.
 
-### Using the Pi as the PCIe host
+## Attended Farm benchmark
 
-Keep `gen3` when the card is plugged into the farm. If the card itself is on a [Pi 5 PCIe connector](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-connector-for-pcie), that connector defaults to **Gen2 ×1**. This requires a suitable powered PCIe adapter and support for the endpoint. Check the adapter and board power requirements separately. A USB-Blaster connection alone supplies no PCIe link. The direct Pi configuration has been tested in software only.
+**Use only the trusted lab card.** The optional `farm_benchmark.py` pass is specific to the dedicated Linux x86-64 test port `0000:00:01.1` (`8086:1905`), one endpoint `0000:02:00.0` and Gen3 ×8. Do not run kernel DMA on unknown hardware. The reference Farm has no hardware IOMMU isolation. A faulty or malicious endpoint could overwrite host memory. The tool never enables VFIO's unsafe mode.
 
-Select the same target on both ends. The first command replaces the SRAM design. For an existing kit image use `--check-native --link gen2x1` instead.
+The [driver sources](farm_dma/) use the Linux DMA API and perform bounded operations on coherent buffers. The native driver verifies a 32-bit round trip and, for scatter, three 96 MiB card-to-host trials. The vendor driver compares every word over 1,024 batches of eight 2 KiB descriptors per trial. It times host-to-card, card-to-host and simultaneous traffic separately. Each phase runs three times. The report distinguishes transfer time from elapsed wall time with preparation and verification. Duplex totals include both directions.
+
+1. Reserve the card, JTAG and the dedicated PCIe bus. Start with the verified native scatter monitor, an unbound and disabled function, a 4 KiB BAR0 allocated by Linux and an initial live BAR0 of zero. This is the recorded Farm baseline. The operator needs interactive sudo, SSH login, `make`, GCC, kmod, a matching `kernel-devel` tree and a host that allows these modules. On AlmaLinux the one-time dependency command is `sudo dnf install make gcc kmod kernel-devel-$(uname -r)`. Do not disable a module signing policy to run a test.
+2. In the first cell set `host` to the Farm SSH alias and `trusted_farm = True`. Use Run All, type `5B23` at the board prompt and `FARM 5B23` at the driver prompt in section 13. Python builds the two drivers and a BAR allocation helper under your login account. The notebook displays one temporary Python command for a terminal logged into that same Farm account. Check the source and the digest before continuing.
+3. Paste that line once into your Farm terminal within 10 minutes. The launcher checks the bundle before invoking sudo. Enter any password **there only**. Wait for `finished RESTORED` and verify the final status in the notebook. The helper verifies the bundle digest, kernel, boot, topology, operator session and device state. The workstation verifies and reloads each pinned image before the corresponding action. The host temporarily maps only the Linux-assigned native BAR. It removes the idle endpoint between designs and rescans just that secondary bus. The two class-zero designs can return without assigned BARs after a rescan. If all expected windows are empty, a temporary [allocation helper](farm_dma/windows/) uses Linux `pci_assign_resource` on that idle endpoint. It has no address arguments and cannot enable DMA. The notebook verifies the live BARs before any transfer. Removing the test function releases its assignments. No reboot, persistent driver installation or change to sudoers is part of the procedure.
+4. Check data integrity, per-trial speed, the scatter target, module removal and the final restored baseline individually. A missed performance target can coexist with correct data. A missing completion leaves the affected driver and allocations held. Stop and follow [Recovery](#recovery) if the result is **HOLD**.
+
+## Raspberry Pi DMA
+
+This setup assumes **Pi 5 with Gen3 ×1 already active** and the card in a powered PCIe slot attached to the Pi. The commands preserve the boot and link configuration. Use 64-bit Trixie with a matching 64-bit kernel and headers, `make`, GCC, `kmod` and a normal user with sudo access. The optional drivers live in [pi_dma](pi_dma/) and share test code with [farm_dma](farm_dma/). Kernel builds use the running kernel’s headers. The RPM and DEB never insert modules during installation.
+
+**Only on a trusted, freshly programmed test card**, identify the matching function and immediate Broadcom upstream bridge with `hawkeye-pcie --link gen3x1 --json`. Use the reported addresses. The examples below assume the indicated addresses. For automatic capture, run the notebook kernel and USB-Blaster on the Pi. Choose `host = "local"` and `pi_dma = True` in the first cell. Run All loads the native scatter image and displays a command to paste into a Pi terminal. If a separate computer runs JTAG, use the Pi terminal commands below after programming and import the JSON with `pi_import` in section 13. For direct use run the matching command from a writable directory. For the ZIP, replace the installed path with the path to the extracted script.
 
 ```sh
-hawkeye-check --load native --replace-sram --link gen2x1
-hawkeye-pcie --profile native --link gen2x1
+python3 /usr/share/hawkeye-bringup/pi_benchmark.py native.svf --bdf 0001:01:00.0 --upstream 0001:00:00.0 --transfer --output pi-scatter.json
 ```
 
-For a single-lane host already configured for 8 GT/s, the default `gen3` accepts ×1. A one-lane pass leaves seven lanes untested.
+Load and enumerate `pcie-dma.sof` separately using a Quartus-capable station for the integrated engine. Check the live and cached `1172:e001` identity, BAR0 and BAR4 before running the second command. The integrated design has a 32-bit completion path. The driver requires coherent DMA bus addresses below 4 GiB. A high-only mapping stops the test before DMA. The native design supports 64-bit addresses. Use a writable output directory.
 
-### Host results
+```sh
+python3 /usr/share/hawkeye-bringup/pi_benchmark.py pcie-dma.sof --bdf 0001:01:00.0 --upstream 0001:00:00.0 --transfer --output pi-vendor.json
+```
 
-The host check reads sysfs and the first 64 configuration bytes for both the endpoint and its upstream bridge. It uses the bridge windows to translate Linux CPU addresses into PCI bus addresses before comparing BARs. It never opens BAR memory, changes drivers, writes PCI settings, rescans or reboots. Use `lspci -Dnn` to find addresses if multiple cards match. Select one with `--bdf DDDD:BB:DD.F` and optionally require an immediate parent with `--upstream DDDD:BB:DD.F`.
+Omit `--transfer` for preflight. The helper requires the trusted image name, explicit slot and terminal confirmation. It builds in a private directory, asks sudo to load the selected driver, records the trial data and verifies cleanup. Import a saved result with `pi_import`. A Gen3 ×1 scatter trial must complete within **127,795,200 ns** to meet 80% of the encoded ceiling, about **0.787692 GB/s**. A Pi with a PCI-disabled kernel can still run USB JTAG. See the [target verification](VALIDATION.md).
 
-| Host profile | PCI ID | Required memory BARs |
-| --- | --- | --- |
-| `native` | `1172:a149` | BAR0, 4 KiB |
-| `pio` | `1172:a148` | BAR2, 4 KiB |
-| `dma` | `1172:e001` | BAR0, 512 bytes and BAR4, 32 KiB |
+## Recovery
 
-Omitting `--profile` selects a single matching function. The last two profiles support the repository's separately built examples. PCI IDs can be shared by several designs. Verify the image independently before using a driver or attempting transfers.
-
-## How to interpret a failure
-
-| Observation | What to check next |
+| Observation | Next step |
 | --- | --- |
-| Cable missing, busy, or multiple matches | Check USB permissions, other JTAG clients, and the number of connected USB-Blaster I cables. Wait for the current test to finish. |
-| Wrong ID or unstable BYPASS | Stop before loading. Check the PCB and chip markings, power, J1 orientation and cable integrity on a known-good setup. |
-| Missing image or checksum mismatch | Extract a fresh copy of the release kit. Each load requires the exact SHA-256 embedded in `hawkeye.py`. |
-| Timeout or TDO mismatch during a load | SRAM may already have changed. Keep the host idle. Check power, cable, board revision and the reported stage before restoring a known design. |
-| Si5338 check fails after successful configuration | Check the 125 MHz source and the H20/H21 I²C path. The kit targets the 5B23 device at `0x71`. |
-| Native monitor fails | Check slot reference clock, reset, lane sharing, slot wiring and the selected link target. With the native kit image still loaded, repeat `python3 hawkeye.py --check-native` with the same `--link` setting. |
-| Link passes, host is missing or live BAR0 is zero | Linux can retain a stale allocation after reconfiguration. Do not access BAR memory. On an idle dedicated system, use its supported enumeration procedure or warm reboot with the FPGA powered. Then rerun `--check-native` and the host check. If bridge data is missing, confirm that the host exposes the Type 1 configuration and resource windows. |
+| Cable missing, busy or ambiguous | Check USB permissions, bench ownership, other JTAG clients and the count of USB-Blaster I cables. Quartus and openFPGALoader must see the same cable and single TAP. |
+| Wrong ID or unstable BYPASS | Stop before programming. Check PCB and chip markings, power, J1 orientation and cable integrity. |
+| Missing file or digest mismatch | Extract a fresh complete kit. Run All checks all ten files, including optional cases. |
+| Load timeout or TDO mismatch | Assume SRAM may have changed. Keep the host idle. Check cable, power and the failing stage before attempting recovery. |
+| Clock probe fails | Check the AA16 source and H20/H21 I²C path to the 5B23 Si5338 at `0x71`. |
+| Native monitor fails | Check slot reference clock, reset, lane sharing, slot wiring and required width. Repeat `hawkeye-check --check-native` if the scatter design remains loaded. |
+| Link passes but host identity or BARs differ | Keep BAR and DMA access stopped. Linux can retain stale resources across loads. On a dedicated idle host use its supported enumeration procedure or a warm reboot with the FPGA powered. Recheck the monitor and host before transfers. |
+| Transfer **BLOCKED** or **NOT_RUN** | Read the reported reason. Check slot selection, assignment and permissions. No transfer pass was established. |
+| **HOLD**, failed restoration or interrupted test | Keep power connected and the bench reserved. Stop further loads. Check Si5338 restoration, PCI command flags, driver state and DMA cleanup before reuse. |
 
-Both scripts accept `--json`. Exit codes are **0** for the requested checks passing, **1** for a failed check and **2** for usage or environment errors. Host reports include Linux boot ID, driver binding, addresses and cumulative AER totals when available. Review before sharing. Run `python3 -B -m unittest discover -s .` from the kit directory for software tests without hardware.
+If clock recovery is unconfirmed, preserve the reported private `clock.dict` file. **Keep the matching DDR or SFP+ image loaded.** With the original card and cable exclusively held, the helper can retry restoration using that run's exact profile (`ddr1600`, `ddr2400t` or `sfp`) and snapshot. For example, from the kit directory for a DDR4-1600 failure, substitute the actual snapshot path.
+
+```sh
+quartus_stp -t clock_profile.tcl restore ddr1600 /path/from/report/clock.dict
+```
+
+Require `SI5338_ORIGINAL_PROFILE_RESTORED` and zero Quartus errors. If the snapshot or matching design is missing, use the lab's known-good clock recovery procedure. Once the clocks and host are safe, `hawkeye-check --load native --replace-sram` loads the kit's native scatter image. Power cycling may reload whatever the seller left in flash.
+
+## Logs and software checks
+
+The optional offline readers accept one complete text capture each. Use `ddr_log.parse` for `read_memory_stress.tcl`, `sfp_log.parse` for `read_status.tcl` and `scatter_log.parse` for `dma_smoke --sg-write`. For example, from the kit directory in Python or Jupyter run
+
+```python
+from pathlib import Path
+import ddr_log
+
+print(ddr_log.parse(Path("captures/ddr1600.txt").read_text()))
+```
+
+The bundled captures are earlier reference data. A file cannot prove which board produced it. Review saved JSON for device addresses, boot IDs and cumulative error counters before sharing. Run `python3 -B -m unittest discover -s .` in the kit directory for offline software tests. Maintainers can find `prepare_images.py` and `package.py` in the source repository. See [validation and packaging](VALIDATION.md).
 
 ## Optional USB JTAG on AlmaLinux 9.8
 
@@ -183,7 +238,3 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="09fb", ATTR{idProduct}=="6001", MODE="0660", 
 ```
 
 Create the group if necessary, add the operator and reload the rules with `sudo udevadm control --reload-rules`. Reconnect the idle USB cable and log in again before running `hawkeye-check`.
-
-## Optional SFP+ loopback
-
-The final notebook section shows the separate dual-cage reference results. To import your own capture, run the [loopback procedure](https://github.com/AEW2015/Arria10-HawkEye-20G-48/blob/bringup-v1.3.0/sfp_fabric_probe/README.md) with two electrical loopbacks and set `sfp_log` in section 17. Leave it unset to skip this check. No earlier check depends on SFP+ hardware or logs.
