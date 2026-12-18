@@ -4,6 +4,19 @@ The board target is **HawkEye-20G-480 PCB 5B23**, with an **Arria 10 GX
 `10AX048E4F29E3SG`**. These projects exercise board clocks, both 10G SFP+
 cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
 
+## Check a used board without Quartus
+
+[Download the bring-up kit for Linux](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.0.0)
+and follow the [buyer’s guide](bringup/README.md). From the extracted kit,
+run `python3 hawkeye.py` with openFPGALoader and one USB-Blaster I. This
+checks the Arria 10 ID and three JTAG patterns while preserving the current
+design. The [optional notebook](bringup/HawkEye.ipynb) walks through the tests.
+
+The kit also includes two opt-in SRAM images for the Si5338 and Gen3 ×8
+link checks. Each load replaces the running design. On the Linux host, run
+`python3 pcie.py --profile native` to check live BAR0 and both ends of
+the link. [Test results and image provenance](bringup/VALIDATION.md)
+
 ## Open in Quartus
 
 Install Quartus Prime Pro 26.3, Arria 10 device support, and an Arria 10-capable
