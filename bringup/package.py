@@ -1,36 +1,130 @@
 #!/usr/bin/env python3
-"""Create a reproducible release archive using the two prepared images."""
+"""Package the same verified scripts and SRAM vectors as a ZIP, DEB or RPM."""
 
 import argparse
 from hashlib import sha256
 from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import hawkeye
 
+NAME = "hawkeye-bringup"
+VERSION = hawkeye.VERSION
+URL = "https://github.com/AEW2015/Arria10-HawkEye-20G-48"
+SHARE = f"usr/share/{NAME}"
 
-def main():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("images", type=Path)
-    cli.add_argument("output", type=Path)
-    args = cli.parse_args()
+
+def payload(images):
     root = Path(__file__).resolve().parent
-    name = f"hawkeye-bringup-v{hawkeye.VERSION}"
-    args.output.mkdir(parents=True, exist_ok=True)
-    archive = args.output / (name + ".zip")
     files = {file: (root / file).read_bytes() for file in
              ("README.md", "HawkEye.ipynb", "hawkeye.py", "pcie.py", "test_hawkeye.py", "test_pcie.py")}
     for profile in hawkeye.SHA256:
-        files[f"images/{profile}.svf"] = hawkeye.image(profile, args.images)
+        files[f"images/{profile}.svf"] = hawkeye.image(profile, images)
     files["SHA256SUMS"] = "".join(f"{sha256(data).hexdigest()}  {path}\n"
                                     for path, data in files.items()).encode()
+    return files
+
+
+def portable(files, output):
+    name = f"{NAME}-v{VERSION}"
+    archive = output / (name + ".zip")
     with ZipFile(archive, "w") as kit:
         for path, data in files.items():
             info = ZipInfo(f"{name}/{path}")
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             kit.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
-    checksum = f"{sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n"
+    return archive
+
+
+def stage(files, tree):
+    for name, data in files.items():
+        dest = tree / SHARE / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        dest.chmod(0o644)
+    (tree / "usr/bin").mkdir()
+    for command, script in (("hawkeye-check", "hawkeye.py"), ("hawkeye-pcie", "pcie.py")):
+        dest = tree / "usr/bin" / command
+        dest.write_text(f'#!/bin/sh\nexec /usr/bin/python3 -B /{SHARE}/{script} "$@"\n')
+        dest.chmod(0o755)
+    for directory in tree.rglob("*"):
+        if directory.is_dir():
+            directory.chmod(0o755)
+
+
+def deb(tree, output):
+    (tree / "DEBIAN").mkdir(mode=0o755)
+    size = sum((f.stat().st_size + 1023) // 1024 for f in tree.rglob("*") if f.is_file())
+    (tree / "DEBIAN/control").write_text(f"""Package: {NAME}
+Version: {VERSION}-1
+Architecture: all
+Section: electronics
+Priority: optional
+Maintainer: AEW2015 <AEW2015@users.noreply.github.com>
+Homepage: {URL}
+Installed-Size: {size}
+Depends: python3 (>= 3.9)
+Recommends: openfpgaloader (>= 0.13.1)
+Description: Gidel HawkEye-20G-480 5B23 JTAG and PCIe diagnostics
+ Includes a read-only PCIe check, openFPGALoader-based JTAG tests,
+ optional volatile FPGA images and a Jupyter notebook.
+""")
+    package = output / f"{NAME}_{VERSION}-1_all.deb"
+    subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "-z4", "--build", tree, package], check=True)
+    return package
+
+
+def rpm(tree, output):
+    # Build inside the target distribution. Leave the checked payload as-is.
+    spec = tree.parent / f"{NAME}.spec"
+    spec.write_text(f"""Name: {NAME}
+Version: {VERSION}
+Release: 1%{{?dist}}
+Summary: Gidel HawkEye-20G-480 5B23 JTAG and PCIe diagnostics
+License: NOASSERTION
+URL: {URL}
+BuildArch: noarch
+Requires: python3 >= 3.9
+%global __brp_python_bytecompile %{{nil}}
+
+%description
+Read-only PCIe check, openFPGALoader-based JTAG tests, optional volatile
+FPGA images and a Jupyter notebook. The host check needs only Python 3.
+
+%install
+mkdir -p "%{{buildroot}}"
+cp -a "%{{_topdir}}/tree/usr" "%{{buildroot}}/"
+
+%files
+/usr/bin/hawkeye-check
+/usr/bin/hawkeye-pcie
+/{SHARE}
+""")
+    subprocess.run(["rpmbuild", "--define", f"_topdir {tree.parent}", "-bb", spec], check=True)
+    [built] = (tree.parent / "RPMS/noarch").glob("*.rpm")
+    return Path(shutil.copyfile(built, output / built.name))
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("images", type=Path)
+    cli.add_argument("output", type=Path)
+    cli.add_argument("--format", choices=("zip", "rpm", "deb"), default="zip")
+    args = cli.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    files = payload(args.images)
+    if args.format == "zip":
+        package = portable(files, args.output)
+    else:
+        with TemporaryDirectory() as tmp:
+            tree = Path(tmp) / "tree"
+            stage(files, tree)
+            package = (deb if args.format == "deb" else rpm)(tree, args.output)
+    checksum = f"{sha256(package.read_bytes()).hexdigest()}  {package.name}\n"
     (args.output / "SHA256SUMS").write_text(checksum, encoding="ascii")
     print(checksum, end="")
 

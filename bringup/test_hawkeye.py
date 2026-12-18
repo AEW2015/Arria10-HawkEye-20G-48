@@ -53,7 +53,7 @@ class Bringup(unittest.TestCase):
     def run_check(self, profile=None):
         report = {"passed": []}
         with patch.object(subprocess, "run", side_effect=self.loader), contextlib.redirect_stderr(io.StringIO()):
-            hw.check(argparse.Namespace(load=profile, check_native=False), report)
+            hw.check(argparse.Namespace(load=profile, check_native=False, link=None), report)
         return report
 
     def test_single_tap(self):
@@ -124,6 +124,22 @@ class Bringup(unittest.TestCase):
         self.assertEqual(json.loads(out.getvalue())["status"], "PASS")
         self.assertEqual(self.files, [hw.bypass(), hw.functional("native")])
         self.assertIn("TDO (15407939)", self.files[1])
+
+    def test_pi_link_targets(self):
+        for target, status in (("gen2x1", "6C2F"), ("gen3x1", "7E2F"), ("gen3x8", "7F0F")):
+            self.files.clear()
+            args = ["hawkeye.py", "--check-native", "--link", target, "--json"]
+            with patch.object(sys, "argv", args), patch.object(subprocess, "run", side_effect=self.loader), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(hw.main(), 0)
+            self.assertEqual(json.loads(out.getvalue())["link_target"], target)
+            self.assertEqual(self.files[-1].count(f"TDO (0000{status}) MASK (FFFFFFFF)"), 30)
+
+    def test_link_needs_native(self):
+        with patch.object(sys, "argv", ["hawkeye.py", "--link", "gen2x1"]), \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as err:
+            hw.main()
+        self.assertEqual(err.exception.code, 2)
 
     def test_failure_after_load(self):
         args = ["hawkeye.py", "--load", "clock", "--replace-sram", "--json"]

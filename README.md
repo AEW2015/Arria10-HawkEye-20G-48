@@ -6,16 +6,25 @@ cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
 
 ## Check a used board without Quartus
 
-[Download the bring-up kit for Linux](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.0.0)
-and follow the [buyer’s guide](bringup/README.md). From the extracted kit,
-run `python3 hawkeye.py` with openFPGALoader and one USB-Blaster I. This
-checks the Arria 10 ID and three JTAG patterns while preserving the current
-design. The [optional notebook](bringup/HawkEye.ipynb) walks through the tests.
+[Download v1.1.0](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0)
+and follow the [installation and test guide](bringup/README.md).
 
-The kit also includes two opt-in SRAM images for the Si5338 and Gen3 ×8
-link checks. Each load replaces the running design. On the Linux host, run
-`python3 pcie.py --profile native` to check live BAR0 and both ends of
-the link. [Test results and image provenance](bringup/VALIDATION.md)
+| Machine | Package | First check after installation |
+| --- | --- | --- |
+| Farm PCIe host, AlmaLinux 9.8 x86-64 | RPM | `hawkeye-pcie --profile native` |
+| USB-Blaster I station, Raspberry Pi OS 13 Trixie, 32-bit or 64-bit | DEB | `hawkeye-check` |
+| Either system without package installation | ZIP | `python3 hawkeye.py` or `python3 pcie.py --profile native` |
+
+All three packages include the two openFPGALoader bitstreams.
+The [release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0)
+also offers the clock probe and native PCIe design individually in
+`.svf` and Quartus `.sof` formats, with SHA-256 checksums.
+
+The default JTAG test preserves the running design. The optional Si5338
+and native PCIe SRAM tests each replace it. Keep the Gen3 ×8 target when
+the board is in the farm, even when a Pi supplies USB JTAG. The guide also
+covers single-lane tests with a Pi as the PCIe host.
+[Notebook](bringup/HawkEye.ipynb) · [Validation and limits](bringup/VALIDATION.md)
 
 ## Open in Quartus
 

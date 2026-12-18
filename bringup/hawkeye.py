@@ -14,7 +14,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 IDCODE = 0x02E240DD
 LOADER = ["openFPGALoader", "-c", "usb-blaster", "--misc-device", "02e240dd,10,HawkEye"]
 USB = Path("/sys/bus/usb/devices")
@@ -24,6 +24,9 @@ SHA256 = {
     "native": "90414f44a67155e3f2bc8b79db421f605e08224a4142f698384a481a398fc192",
 }
 USERCODE = {"clock": 0x153B8566, "native": 0x15407939}
+# Native monitor layout from hawkeye_pcie_native.sv.in. PERST_N, link_up,
+# Gen3, !reset, speed[1:0], lane_count[3:0], LTSSM[4:0] must all agree.
+LINKS = {"gen3x8": 0x7F0F, "gen2x1": 0x6C2F, "gen3x1": 0x7E2F}
 START = "STATE RESET;\nSDR 32 TDI (FFFFFFFF) TDO (02E240DD) MASK (FFFFFFFF);\n"
 END = "STATE RESET;\nRUNTEST RESET 6 TCK;\n"
 
@@ -97,7 +100,7 @@ def virtual(instruction, data=0, expected=None, mask=0xFFFFFFFF):
     return text + ";\n"
 
 
-def functional(profile):
+def functional(profile, link="gen3x8"):
     # Check USERCODE before selecting anything inside the configured FPGA.
     text = START + f"SIR 10 TDI (007);\nSDR 32 TDI (FFFFFFFF) TDO ({USERCODE[profile]:08X}) MASK (FFFFFFFF);\n"
     if profile == "clock":
@@ -110,7 +113,7 @@ def functional(profile):
     else:
         text += virtual(0, expected=0x48455043)
         for _ in range(30):
-            text += "RUNTEST IDLE 0.100 SEC;\n" + virtual(1, expected=0x7F0F)
+            text += "RUNTEST IDLE 0.100 SEC;\n" + virtual(1, expected=LINKS[link])
     return text + END
 
 
@@ -134,6 +137,8 @@ def image(profile, directory=None):
 
 def check(args, report):
     profile = args.load or ("native" if args.check_native else None)
+    if profile == "native":
+        report["link_target"] = args.link or "gen3x8"
     report["stage"] = "setup"
     data = image(args.load) if args.load else None
     report["loader"] = run(["openFPGALoader", "-V"])
@@ -166,10 +171,11 @@ def check_locked(profile, data, report, lock_fd):
             report["passed"].append(f"{profile} SRAM programming and configuration status")
         if profile:
             report["stage"] = f"{profile} USERCODE and functional test"
-            path.write_text(functional(profile), encoding="ascii")
+            link = report.get("link_target", "gen3x8")
+            path.write_text(functional(profile, link), encoding="ascii")
             play(path, selected, pass_fds=(lock_fd,))
             report["passed"].append("Si5338 at 0x71, register 2 ID and two fresh I2C completions"
-                                    if profile == "clock" else "Native PCIe monitor, Gen3 x8 L0, 30/30 samples")
+                                    if profile == "clock" else f"Native PCIe monitor, {link} L0, 30/30 samples")
     report["stage"] = "complete"
 
 
@@ -179,10 +185,14 @@ def main():
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--check-native", action="store_true", help="read the kit's running native PCIe monitor")
     mode.add_argument("--load", choices=SHA256, help="load the kit image and check its function")
+    cli.add_argument("--link", choices=LINKS,
+                     help="exact native link target (default gen3x8). Use gen2x1 for a Pi 5 slot")
     cli.add_argument("--replace-sram", action="store_true",
                      help="acknowledge loss of the current FPGA design and PCIe link. Required with --load")
     cli.add_argument("--json", action="store_true", help="print the report as JSON")
     args = cli.parse_args()
+    if args.link and not (args.load == "native" or args.check_native):
+        cli.error("--link applies only to --check-native or --load native")
     if bool(args.load) != args.replace_sram:
         cli.error("--load and --replace-sram must be given together on an idle 5B23 board")
     report = {"version": VERSION, "utc": datetime.now(timezone.utc).isoformat(),

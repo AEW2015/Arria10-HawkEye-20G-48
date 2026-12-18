@@ -1,6 +1,33 @@
-# HawkEye bring-up kit v1.0.0
+# HawkEye bring-up kit v1.1.0
 
-## Hardware coverage
+## OS and package verification
+
+The [v1.1.0 release](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/tag/bringup-v1.1.0)
+uses the same two FPGA images as v1.0.0. These software checks ran on
+December 18, 2026 without interrupting another user's hardware session.
+
+| Target | Test and result |
+| --- | --- |
+| Farm, AlmaLinux 9.8 x86-64 | Verified the ZIP and its contents and ran all 24 tests with the host's Python 3.9.25. No installation or hardware access. |
+| Clean AlmaLinux 9.8 container | Built and installed the RPM with DNF. Both command wrappers, RPM verification, internal checksums and all 24 tests passed. Also built openFPGALoader v0.13.1 for optional USB use. |
+| Raspberry Pi OS Lite 13 Trixie, arm64 | Ran all 24 tests from the extracted DEB with the image's Python 3.13.5 under QEMU user emulation. Tested Debian openFPGALoader 0.13.1-1 against a simulated TAP. |
+| Raspberry Pi OS Lite 13 Trixie, armhf | Repeated the same tests with the 32-bit Python 3.13.5 runtime and Raspbian openFPGALoader 0.13.1-1. All passed. |
+
+Both [Pi OS](https://www.raspberrypi.com/software/operating-systems/) runtimes
+came from the December 18, 2026 Lite images. The ARM loaders used a local
+XVC server to detect the expected TAP, accept all three BYPASS patterns
+and reject a one-bit comparison error. The tests did not boot a Pi, install
+with APT on a Pi, or exercise physical Pi USB, JTAG or PCIe. The notebook
+was exercised separately with simulated tool output.
+
+The default target stays at Gen3 ×8. The native monitor expects
+`0x00007F0F` for Gen3 ×8, `0x00006C2F` for Gen2 ×1 and `0x00007E2F` for
+Gen3 ×1, using the [wrapper](../pcie_native/hawkeye_pcie_native.sv.in)
+and [Arria 10 PCIe status fields](https://www.intel.com/programmable/technical-pdfs/683647.pdf#page=71).
+Both single-lane targets and translated PCI bridge windows have software
+coverage only. A one-lane link cannot confirm the other seven lanes.
+
+## Physical results with the v1.0.0 kit
 
 On December 18, 2026 the test station used a HawkEye-20G-480 PCB 5B23,
 a USB-Blaster I, openFPGALoader v0.13.1 and a separate Linux x86 PCIe host.
@@ -30,9 +57,12 @@ DMA transfers, DDR4 and SFP+ remain outside the scope of these tests.
 
 The release uses the two hardware-tested Quartus Prime Pro 26.3 SOFs
 listed below. Both target `10AX048E4F29E3SG`. The source projects and
-generation instructions are in the repository. Generated images are
-distributed only in the release kit. The original Quartus notices remain
-in each SVF.
+generation instructions are in the repository. Each package includes both
+SVFs with the original Quartus notices. The same SVFs and original SOFs
+are also standalone assets in the release. Use `clock.svf` or `native.svf`
+with openFPGALoader and `clock.sof` or `native.sof` with Quartus Programmer.
+Direct programming bypasses the kit's board checks and software lock.
+Each image replaces the running SRAM design and interrupts PCIe.
 
 | Profile | Project | Source SOF SHA-256 |
 | --- | --- | --- |
@@ -52,6 +82,10 @@ uses only its monitor and PCI configuration space.
 From the repository root, generate programming-only vectors from the two
 original SOFs, with the clock frequency reported by the USB-Blaster I backend.
 Use `clock.sof` and `native.sof` below as local names for those inputs.
+Verify their digests against the table above. Build the DEB with
+`dpkg-deb` and the RPM on AlmaLinux 9 with `rpm-build` installed.
+Use a separate output directory per format and then collect all seven
+artifacts and their checksums.
 
 ```sh
 mkdir -p build
@@ -59,15 +93,22 @@ quartus_cpf -c -q 24.0MHz -g 1.8 -n p clock.sof build/clock.svf
 quartus_cpf -c -q 24.0MHz -g 1.8 -n p native.sof build/native.svf
 python3 -B bringup/prepare_images.py build/clock.svf build/native.svf build/images
 python3 -B -m unittest discover -s bringup
-python3 -B bringup/package.py build/images build/dist
+python3 -B bringup/package.py build/images build/zip
+python3 -B bringup/package.py build/images build/deb --format deb
+python3 -B bringup/package.py build/images build/rpm --format rpm
+mkdir -p build/dist
+cp build/zip/*.zip build/deb/*.deb build/rpm/*.rpm build/dist/
+cp build/images/clock.svf build/images/native.svf clock.sof native.sof build/dist/
+cat build/zip/SHA256SUMS build/deb/SHA256SUMS build/rpm/SHA256SUMS > build/dist/SHA256SUMS
+(cd build/dist && sha256sum clock.svf native.svf clock.sof native.sof >> SHA256SUMS)
 (cd build/dist && sha256sum -c SHA256SUMS)
 ```
 
 `prepare_images.py` verifies the data vector digests, instruction sequence
 and configuration status mask, joins wrapped vectors, strips the build
 path and adds an IDCODE check and final TAP reset. The runner verifies the
-whole SVF before passing a private copy to the loader. The archive includes
-checksums for the extracted files.
+whole SVF before passing a private copy to the loader. The packages are
+unsigned and include checksums for the extracted files.
 
 A fresh compile can produce different bytes. Review the fitted design,
 timing, configuration vectors and identifiers and revalidate both hardware
