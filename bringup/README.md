@@ -1,6 +1,6 @@
 # HawkEye 5B23 individual diagnostics
 
-Start with the [current self-test](https://github.com/AEW2015/Arria10-HawkEye-20G-48/tree/main/selftest) for clocks, both
+Start with the [current self-test](../selftest/README.md) for clocks, both
 DDR4 banks and the PCIe link in one load. Use the tools here to isolate one
 interface or run a separate host transfer test.
 

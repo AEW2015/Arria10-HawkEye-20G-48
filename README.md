@@ -4,11 +4,52 @@ The board target is **HawkEye-20G-480 PCB 5B23**, with an **Arria 10 GX
 `10AX048E4F29E3SG`**. These projects exercise board clocks, both 10G SFP+
 cages, both DDR4 banks and the Gen3 ×8 PCIe slot.
 
-## Check a used board
+## Quick hardware check
 
-The [command-line checks](bringup/README.md) cover the USB-Blaster I,
-JTAG chain and Linux PCIe enumeration. Use a dedicated idle card.
-[Recorded results and limitations](bringup/VALIDATION.md)
+[**Download HawkEye-Selftest.zip**](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/download/bringup-v2.0.0/HawkEye-Selftest.zip)
+and extract it. Connect one USB-Blaster I to an idle 5B23 with the matching
+4 GiB SO-DIMM. The test replaces FPGA SRAM, interrupts PCIe, changes the
+volatile clock profile and **overwrites both DDR banks**.
+
+With Python 3.9+ and openFPGALoader 0.13.1 on your PATH, run this in the
+extracted folder.
+
+```sh
+python3 check.pyz
+```
+
+The script loads one SVF, prints progress and exits. The recorded run took
+3 minutes 49 seconds. These are the final hardware readings from that run.
+
+```text
+PASS  CLK     Si5338 ID 0x26 and PLL lock
+PASS  DDR A   4,096 MiB across four passes • 200.000000 MHz
+PASS  DDR B   16,384 MiB across four passes • 200.000000 MHz
+PASS  PCIe    Gen3 ×8 • 30/30 L0 samples
+```
+
+Gen3 ×1, ×2, ×4 and ×8 pass. Linux enumeration is reported separately.
+On the reference host, Linux still showed the previous PCIe device ID.
+Keep transfers stopped if Linux warns. After refreshing enumeration, run
+`python3 check.pyz --status` to recheck without loading the FPGA again.
+
+| File | Purpose |
+| --- | --- |
+| [check.pyz](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/download/bringup-v2.0.0/check.pyz) | Python launcher, no pip installation |
+| [hawkeye.svf](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/download/bringup-v2.0.0/hawkeye.svf) | Single FPGA configuration |
+| [expected-output.txt](selftest/expected-output.txt) | Full terminal output from programming and rechecking the same card |
+
+[Setup and troubleshooting](selftest/README.md) ·
+[Measurements and timing](selftest/RESULTS.md) ·
+[Checksums](https://github.com/AEW2015/Arria10-HawkEye-20G-48/releases/download/bringup-v2.0.0/SHA256SUMS)
+
+### Separate tests
+
+Use the [DMA benchmark](pcie_native/README.md#scatter-dma-benchmark)
+for throughput, [electrical loopback](sfp_fabric_probe/README.md)
+for SFP+ and [DDR4 stress](ddr4_probe/README.md) for experimental 2400T.
+The quick check runs at DDR4-1600 and checks PCIe link stability and
+Linux enumeration. It does not initiate DMA.
 
 ## Open in Quartus
 
@@ -21,6 +62,7 @@ in Quartus, choose the named revision if applicable, and use
 
 | Example | Prepare | Quartus project |
 | --- | --- | --- |
+| [Single-image hardware check](selftest/README.md) | `./scripts/prepare.sh selftest` | Generated **ed_synth.qpf** |
 | [Si5338 programming](clockchip_probe/README.md) | `./scripts/prepare.sh clock` | [clockchip_probe.qpf](clockchip_probe/clockchip_probe.qpf) |
 | [Dual-bank DDR4-1600 full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-1600` | Generated **ed_synth.qpf** |
 | [Dual-bank DDR4-2400T full-span stress](ddr4_probe/README.md) | `./scripts/prepare.sh ddr4-2400t` | Generated **ed_synth.qpf**, seed 3 |
