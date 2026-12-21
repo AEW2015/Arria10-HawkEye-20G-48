@@ -1,0 +1,63 @@
+{
+  "start": "2026-12-19T00:29:42+00:00",
+  "status": "PASS",
+  "mode": "status",
+  "loader": "openFPGALoader v0.13.1",
+  "image_sha256": "6fe7c50882b2f60719735721772135f0c2197674f63bdc8e1dcaf5a53901bf4d",
+  "jtag": {
+    "idcode": "0x02E240DD",
+    "capture_ir": "01",
+    "bypass_bits": [
+      32,
+      32,
+      1024
+    ]
+  },
+  "clock": {
+    "id": 38,
+    "locked": true,
+    "failed": false
+  },
+  "banks": {
+    "A": {
+      "verified_mib": 4096,
+      "reference_hz": 200000000,
+      "flags": 229
+    },
+    "B": {
+      "verified_mib": 16384,
+      "reference_hz": 200000000,
+      "flags": 229
+    }
+  },
+  "pcie": {
+    "link": "gen3x8",
+    "samples": 30,
+    "word": "0x7f0f"
+  },
+  "host": {
+    "status": "WARNING",
+    "message": "Live PCI ID 1172:a149 differs from Linux 1172:a148. Check for stale enumeration. Linux may retain stale IDs or BARs. Keep transfers stopped. A controlled warm reboot with the FPGA configured may be necessary.",
+    "state": {
+      "utc": "2026-12-19T00:29:45.962944+00:00",
+      "scope": "PCIe enumeration, link and BAR assignment only. PCI IDs can be shared by different images. No BAR access, DMA or image authentication.",
+      "kernel": "5.14.0-687.65.1.el9_8.x86_64",
+      "link_target": "gen3x8",
+      "problems": [
+        "Live PCI ID 1172:a149 differs from Linux 1172:a148. Check for stale enumeration."
+      ],
+      "bdf": "0000:02:00.0",
+      "pci_id": "1172:a148",
+      "upstream": "0000:00:01.1",
+      "live_id": "1172:a149",
+      "command": "0x0",
+      "driver": null,
+      "aer": {
+        "endpoint": null,
+        "upstream": null
+      },
+      "status": "FAIL"
+    }
+  },
+  "end": "2026-12-19T00:29:45+00:00"
+}

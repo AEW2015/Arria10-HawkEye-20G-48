@@ -31,10 +31,40 @@ prepare_ddr4() {
     done
     python3 "$root/ddr4_probe/prepare_dual_traffic_test.py" "$a" "$b" "$work/project"
     printf 'set_global_assignment -name SEED %s\n' "$seed" >> "$work/project/ed_synth.qsf"
-    open_project "$work/project/ed_synth.qpf"
+    if [[ $# == 2 ]]; then
+        printf -v "$2" '%s' "$work/project"
+    else
+        open_project "$work/project/ed_synth.qpf"
+    fi
+}
+
+prepare_native() {
+    local sg_args work
+    mkdir -p "$build"
+    work=$(mktemp -d "$build/$1.XXXXXXXX")
+    sg_args=()
+    if [[ $1 == pcie-native-sg ]]; then sg_args+=(--sg); fi
+    if ! "$root/pcie_native/generate_ip.sh" "$work" "${sg_args[@]}"; then
+        echo "Inspect the generation logs under $work" >&2
+        exit 1
+    fi
+    python3 "$root/pcie_native/prepare_project.py" "$work" "$pins" "${sg_args[@]}"
+    if [[ $# == 2 ]]; then
+        printf -v "$2" '%s' "$work"
+    else
+        open_project "$work/hawkeye_pcie_native.qpf"
+    fi
 }
 
 case "${1:-}" in
+    selftest)
+        mkdir -p "$build"
+        work=$(mktemp -d "$build/selftest.XXXXXXXX")
+        prepare_ddr4 1600 ddr
+        prepare_native pcie-native-sg pcie
+        python3 -B "$root/selftest/prepare.py" "$ddr" "$pcie" "$work/project"
+        open_project "$work/project/ed_synth.qpf"
+        ;;
     clock) open_project "$root/clockchip_probe/clockchip_probe.qpf" ;;
     sfp)
         "$root/sfp_fabric_probe/generate_ip.sh" fabric
@@ -46,16 +76,7 @@ case "${1:-}" in
         prepare_ddr4 "${1#ddr4-}"
         ;;
     pcie-native|pcie-native-sg)
-        mkdir -p "$build"
-        work=$(mktemp -d "$build/$1.XXXXXXXX")
-        sg_args=()
-        if [[ $1 == pcie-native-sg ]]; then sg_args+=(--sg); fi
-        if ! "$root/pcie_native/generate_ip.sh" "$work" "${sg_args[@]}"; then
-            echo "Inspect the generation logs under $work" >&2
-            exit 1
-        fi
-        python3 "$root/pcie_native/prepare_project.py" "$work" "$pins" "${sg_args[@]}"
-        open_project "$work/hawkeye_pcie_native.qpf"
+        prepare_native "$1"
         ;;
     pcie-pio|pcie-dma)
         mode=${1#pcie-}
@@ -68,5 +89,5 @@ case "${1:-}" in
         python3 "$root/pcie_probe/prepare_project.py" "$work" "$pins" --mode "$mode"
         open_project "$work/hawkeye_pcie.qpf"
         ;;
-    *) echo "Usage: prepare.sh clock|sfp|ddr4-1600|ddr4-2400t|pcie-pio|pcie-dma|pcie-native|pcie-native-sg" >&2; exit 2 ;;
+    *) echo "Usage: prepare.sh selftest|clock|sfp|ddr4-1600|ddr4-2400t|pcie-pio|pcie-dma|pcie-native|pcie-native-sg" >&2; exit 2 ;;
 esac

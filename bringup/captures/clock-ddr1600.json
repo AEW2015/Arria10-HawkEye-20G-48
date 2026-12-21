@@ -1,0 +1,293 @@
+[
+  {
+    "detail": "Fresh monitor readings · image reused",
+    "ended": "2026-12-18T23:51:31+00:00",
+    "enumeration": {
+      "message": "This image has no PCIe endpoint. Linux may retain its previous entry.",
+      "state": {
+        "bdf": "0000:02:00.0",
+        "command": null,
+        "driver": null,
+        "link_down": true,
+        "live_id": "ffff:ffff",
+        "message": "Linux retains the unbound function while the link is down.",
+        "pci_id": "1172:a149",
+        "peripheral": "clock",
+        "retained_width": 8,
+        "status": "PASS",
+        "upstream": "0000:00:01.1",
+        "upstream_id": "8086:1905"
+      },
+      "status": "NOT_APPLICABLE"
+    },
+    "finished": true,
+    "measurements": {
+      "bypass_bits": [
+        32,
+        32,
+        1024
+      ],
+      "capture_ir": "01",
+      "idcode": "0x02E240DD",
+      "reads": 2,
+      "reg2_low6": "0x26",
+      "signature": "0x48454350",
+      "usercode": "0x153B8566"
+    },
+    "name": "clock.svf",
+    "programmer": "openFPGALoader",
+    "resident": "clock.svf",
+    "reused": true,
+    "sha256": "96747a765d7719cc6cfa0480115acd4d3513e39dfaded9f612ad025d81aec76a",
+    "slot": {
+      "bdf": "0000:02:00.0",
+      "upstream": "0000:00:01.1"
+    },
+    "started": "2026-12-18T23:51:30+00:00",
+    "status": "PASS",
+    "version": "1.5.1"
+  },
+  {
+    "banks": {
+      "A": {
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      "B": {
+        "reference_hz": 200002560,
+        "status": 229,
+        "verified_mib": 16384
+      }
+    },
+    "clock_restored": true,
+    "detail": "ddr1600.svf left in FPGA SRAM",
+    "ended": "2026-12-18T23:55:44+00:00",
+    "enumeration": {
+      "message": "This image has no PCIe endpoint. Linux may retain its previous entry.",
+      "state": {
+        "bdf": "0000:02:00.0",
+        "command": null,
+        "driver": null,
+        "link_down": true,
+        "live_id": "ffff:ffff",
+        "message": "Linux retains the unbound function while the link is down.",
+        "pci_id": "1172:a149",
+        "peripheral": "ddr1600",
+        "retained_width": 8,
+        "status": "PASS",
+        "upstream": "0000:00:01.1",
+        "upstream_id": "8086:1905"
+      },
+      "status": "NOT_APPLICABLE"
+    },
+    "finished": true,
+    "name": "ddr1600.svf",
+    "programmer": "openFPGALoader",
+    "rate": "1600",
+    "resident": "ddr1600.svf",
+    "reused": false,
+    "samples": [
+      {
+        "bank": "A",
+        "elapsed_ms": 7,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 225,
+        "verified_mib": 2399
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 15,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 374
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 3023,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 225,
+        "verified_mib": 3072
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 3030,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 2214
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 6040,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 225,
+        "verified_mib": 3950
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 6048,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 4054
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 9058,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 9065,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 4895
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 12075,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 12083,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 6735
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 15093,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 15100,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 8192
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 18110,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 18118,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 9417
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 21128,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 21136,
+        "expected_mib": 16384,
+        "reference_hz": 200000000,
+        "status": 225,
+        "verified_mib": 11257
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 24146,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 24153,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 12288
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 27163,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 27171,
+        "expected_mib": 16384,
+        "reference_hz": 200000000,
+        "status": 225,
+        "verified_mib": 13939
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 30181,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 30189,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 225,
+        "verified_mib": 15779
+      },
+      {
+        "bank": "A",
+        "elapsed_ms": 33196,
+        "expected_mib": 4096,
+        "reference_hz": 200000000,
+        "status": 229,
+        "verified_mib": 4096
+      },
+      {
+        "bank": "B",
+        "elapsed_ms": 33200,
+        "expected_mib": 16384,
+        "reference_hz": 200002560,
+        "status": 229,
+        "verified_mib": 16384
+      }
+    ],
+    "sha256": "c229e2f6d4e4cc85a85348d82945bab344cc52b12b9a566d193f2a6761645c6f",
+    "slot": {
+      "bdf": "0000:02:00.0",
+      "upstream": "0000:00:01.1"
+    },
+    "started": "2026-12-18T23:51:35+00:00",
+    "status": "PASS",
+    "version": "1.5.1"
+  }
+]

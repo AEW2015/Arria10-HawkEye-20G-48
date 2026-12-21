@@ -21,11 +21,14 @@ proc setup_bank_b_clock {index {frequency 200000000}} {
     apply_si5338_profile $profile $output_disable {36 38} [list verify_bank_b_reference $index $frequency]
 }
 
-proc apply_si5338_profile {extra_settings output_disable parked_drivers verify} {
+proc check_si5338 {} {
     if {[shift_word 1 0] != 0x48454350 || [read_si5338 255] != 0 ||
         [read_si5338 2] != 0x26 || ([read_si5338 3] >> 3) != 1} {
         error "Expected the Si5338A on page zero and the writable FPGA bridge"
     }
+}
+
+proc si5338_profile {extra_settings} {
     # Reference at IN3 is 25 MHz. A feedback divide of 96 gives a 2.4 GHz
     # VCO. MS3 divides by 12, followed by a divide-by-one output stage.
     set profile {
@@ -49,20 +52,60 @@ proc apply_si5338_profile {extra_settings output_disable parked_drivers verify} 
         116 0x80 0x80
         122 0x00 0xc0
     }
-    lappend profile {*}$extra_settings
-    set saved {}
+    return [concat $profile $extra_settings]
+}
+
+proc si5338_masks {profile} {
+    set masks {}
     foreach {reg value mask} [concat $profile {45 0 0xff 46 0 0xff 47 0 0xff 241 0 0xff 230 0 0x1f}] {
-        if {[dict exists $saved $reg]} {
-            lassign [dict get $saved $reg] original prior_mask
-            dict set saved $reg [list $original [expr {$mask | $prior_mask}]]
-        } else {
-            dict set saved $reg [list [read_si5338 $reg] $mask]
+        if {[dict exists $masks $reg]} {set mask [expr {$mask | [dict get $masks $reg]}]}
+        dict set masks $reg $mask
+    }
+    return $masks
+}
+
+proc restore_si5338_profile {saved} {
+    check_si5338
+    merge_write 230 0x1f 0x1f
+    dict for {reg setting} $saved {
+        if {$reg ni {230 241}} {
+            lassign $setting old mask
+            merge_write $reg $old $mask
         }
+    }
+    write_si5338 246 0x02 0x02
+    after 30
+    foreach reg {241 230} {
+        lassign [dict get $saved $reg] old mask
+        merge_write $reg $old $mask
+    }
+    # Verify again after the reset and re-enable sequence.
+    dict for {reg setting} $saved {
+        lassign $setting old mask
+        if {([read_si5338 $reg] & $mask) != ($old & $mask)} {
+            error "Si5338 restore mismatch at R$reg"
+        }
+    }
+    puts "SI5338_ORIGINAL_PROFILE_RESTORED"
+}
+
+proc apply_si5338_profile {extra_settings output_disable parked_drivers verify} {
+    check_si5338
+    set profile [si5338_profile $extra_settings]
+    set saved {}
+    dict for {reg mask} [si5338_masks $profile] {
+        dict set saved $reg [list [read_si5338 $reg] $mask]
     }
     foreach reg $parked_drivers {
         if {([read_si5338 $reg] & 7) != 0} {
             error "Another Si5338 output driver is already configured (R$reg)"
         }
+    }
+    if {[info exists ::si5338_snapshot]} {
+        # Publish a complete private snapshot before the first volatile write.
+        set fd [open "$::si5338_snapshot.tmp" {WRONLY CREAT EXCL} 0600]
+        try {puts $fd $saved} finally {close $fd}
+        file rename "$::si5338_snapshot.tmp" $::si5338_snapshot
     }
     puts "SI5338_PROFILE_SAVED $saved"
     flush stdout
@@ -92,28 +135,15 @@ proc apply_si5338_profile {extra_settings output_disable parked_drivers verify} 
         after 350
         {*}$verify
     } on error {reason options} {
-        merge_write 230 0x1f 0x1f
-        dict for {reg setting} $saved {
-            if {$reg ni {230 241}} {
-                lassign $setting old mask
-                merge_write $reg $old $mask
-            }
-        }
-        write_si5338 246 0x02 0x02
-        after 30
-        foreach reg {241 230} {
-            lassign [dict get $saved $reg] old mask
-            merge_write $reg $old $mask
-        }
-        puts "SI5338_ORIGINAL_PROFILE_RESTORED"
+        restore_si5338_profile $saved
         return -options $options $reason
     }
 }
 
-proc setup_sfp_clocks {verify} {
+proc sfp_clock_settings {} {
     # MS1 divides the 2.4 GHz VCO by 15 + 9/25. P1=0x5ae, P2=2, P3=25.
     # Use the HCSL setting that reached W24 during the board's routing sweep.
-    set clk1_profile {
+    return {
         32 0xc0 0xff
         35 0x08 0x0c
         37 0x07 0x1f
@@ -124,7 +154,10 @@ proc setup_sfp_clocks {verify} {
         70 0x19 0xff  71 0x00 0xff  72 0x00 0xff  73 0x00 0x3f
         114 0x00 0xc0
     }
-    apply_si5338_profile $clk1_profile 0x05 {36 38} $verify
+}
+
+proc setup_sfp_clocks {verify} {
+    apply_si5338_profile [sfp_clock_settings] 0x05 {36 38} $verify
 }
 
 proc verify_bank_b_reference {index expected_hz} {

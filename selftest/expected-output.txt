@@ -1,0 +1,77 @@
+HawkEye 5B23 hardware check
+==========================
+
+Open a terminal in the folder with check.pyz and hawkeye.svf.
+Use one USB-Blaster I, an idle card and a matching 4 GiB SO-DIMM.
+The full test interrupts PCIe and overwrites both DDR4 banks.
+
+The following output was recorded on a Gen3 x8 card with openFPGALoader
+0.13.1. Times and intermediate memory counters will vary. Gen3 widths of
+x1, x2, x4 and x8 all pass. Both banks must complete all four passes.
+
+The Linux warning on this bench came from an old PCIe device ID.
+A correctly enumerated host prints PASS for Linux instead. If Linux warns,
+keep transfers stopped until the card has been enumerated and checked.
+A controlled warm reboot with the FPGA configured can help.
+
+Full run, 19 December 2026 UTC
+-----------------------------
+
+$ python3 check.pyz --json first-run.json
+[1/4] Checking USB-Blaster, Arria 10 and the idle PCIe slot
+[2/4] Loading hawkeye.svf once • SRAM only • both DDR banks will be overwritten
+    Programming • 15 s elapsed
+    Programming • 30 s elapsed
+    Programming • 45 s elapsed
+    Programming • 60 s elapsed
+    Programming • 75 s elapsed
+    Programming • 90 s elapsed
+    Programming • 105 s elapsed
+    Programming • 120 s elapsed
+    Programming • 135 s elapsed
+    Programming • 150 s elapsed
+    Programming • 165 s elapsed
+    Programming • 180 s elapsed
+    Programmed in 188.3 s
+[3/4] Checking the Si5338 and DDR4-1600 on banks A and B
+    DDR A 319/4,096 MiB    DDR B 0/16,384 MiB
+    DDR A 1,014/4,096 MiB    DDR B 1,093/16,384 MiB
+    DDR A 1,431/4,096 MiB    DDR B 2,486/16,384 MiB
+    DDR A 2,048/4,096 MiB    DDR B 3,877/16,384 MiB
+    DDR A 2,536/4,096 MiB    DDR B 4,272/16,384 MiB
+    DDR A 3,072/4,096 MiB    DDR B 5,695/16,384 MiB
+    DDR A 3,664/4,096 MiB    DDR B 7,119/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 8,192/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 8,901/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 10,312/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 11,750/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 12,288/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 13,603/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 15,012/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 16,384/16,384 MiB
+    DDR A 4,096/4,096 MiB    DDR B 16,384/16,384 MiB
+PASS  CLK     Si5338 ID 0x26 and PLL lock
+PASS  DDR A   4,096 MiB across four passes • 200.000000 MHz
+PASS  DDR B   16,384 MiB across four passes • 200.000000 MHz
+[4/4] Checking PCIe link and Linux enumeration
+PASS  PCIe    Gen3 ×8 • 30/30 L0 samples
+WARNING  Linux   Live PCI ID 1172:a149 differs from Linux 1172:a148. Check for stale enumeration. Linux may retain stale IDs or BARs. Keep transfers stopped. A controlled warm reboot with the FPGA configured may be necessary.
+PASS  CLK • DDR A • DDR B • PCIe link
+      Host enumeration unverified. Do not start host transfers.
+
+Read the same image again without programming
+----------------------------------------------
+
+$ python3 check.pyz --status --json recheck.json
+[1/4] Checking USB-Blaster, Arria 10 and the idle PCIe slot
+[2/4] Reading the resident design without reprogramming
+[3/4] Checking the Si5338 and DDR4-1600 on banks A and B
+    DDR A 4,096/4,096 MiB    DDR B 16,384/16,384 MiB
+PASS  CLK     Si5338 ID 0x26 and PLL lock
+PASS  DDR A   4,096 MiB across four passes • 200.000000 MHz
+PASS  DDR B   16,384 MiB across four passes • 200.000000 MHz
+[4/4] Checking PCIe link and Linux enumeration
+PASS  PCIe    Gen3 ×8 • 30/30 L0 samples
+WARNING  Linux   Live PCI ID 1172:a149 differs from Linux 1172:a148. Check for stale enumeration. Linux may retain stale IDs or BARs. Keep transfers stopped. A controlled warm reboot with the FPGA configured may be necessary.
+PASS  CLK • DDR A • DDR B • PCIe link
+      Host enumeration unverified. Do not start host transfers.

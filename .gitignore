@@ -20,3 +20,15 @@ __pycache__/
 *.dat
 /clockchip_probe/skills/
 /sfp_fabric_probe/skills/
+
+# Extracted diagnostic images
+*.svf
+
+# Local Linux kernel module builds
+/bringup/*_dma/**/*.o
+/bringup/*_dma/**/*.ko
+/bringup/*_dma/**/*.cmd
+/bringup/*_dma/**/*.mod
+/bringup/*_dma/**/*.mod.c
+/bringup/*_dma/**/Module.symvers
+/bringup/*_dma/**/modules.order

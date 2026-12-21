@@ -1,0 +1,17 @@
+BANK_A_STRESS rate=2400t elapsed_ms=6 verified_mib=2450 expected_mib=4096 status=0xE1 reference_hz=300001280
+BANK_B_STRESS rate=2400t elapsed_ms=10 verified_mib=730 expected_mib=16384 status=0xE1 reference_hz=300003840
+BANK_A_STRESS rate=2400t elapsed_ms=3017 verified_mib=3500 expected_mib=4096 status=0xE1 reference_hz=300001280
+BANK_B_STRESS rate=2400t elapsed_ms=3022 verified_mib=3487 expected_mib=16384 status=0xE1 reference_hz=300003840
+BANK_A_STRESS rate=2400t elapsed_ms=6027 verified_mib=4096 expected_mib=4096 status=0xE5 reference_hz=299998720
+BANK_B_STRESS rate=2400t elapsed_ms=6032 verified_mib=5161 expected_mib=16384 status=0xE1 reference_hz=300003840
+BANK_A_STRESS rate=2400t elapsed_ms=9038 verified_mib=4096 expected_mib=4096 status=0xE5 reference_hz=299998720
+BANK_B_STRESS rate=2400t elapsed_ms=9042 verified_mib=7915 expected_mib=16384 status=0xE1 reference_hz=300003840
+BANK_A_STRESS rate=2400t elapsed_ms=12048 verified_mib=4096 expected_mib=4096 status=0xE5 reference_hz=299998720
+BANK_B_STRESS rate=2400t elapsed_ms=12053 verified_mib=9590 expected_mib=16384 status=0xE1 reference_hz=300003840
+BANK_A_STRESS rate=2400t elapsed_ms=15058 verified_mib=4096 expected_mib=4096 status=0xE5 reference_hz=299998720
+BANK_B_STRESS rate=2400t elapsed_ms=15063 verified_mib=12288 expected_mib=16384 status=0xE1 reference_hz=300003840
+BANK_A_STRESS rate=2400t elapsed_ms=18068 verified_mib=4096 expected_mib=4096 status=0xE5 reference_hz=299998720
+BANK_B_STRESS rate=2400t elapsed_ms=18073 verified_mib=14019 expected_mib=16384 status=0xE1 reference_hz=300003840
+BANK_A_STRESS rate=2400t elapsed_ms=21078 verified_mib=4096 expected_mib=4096 status=0xE5 reference_hz=299998720
+BANK_B_STRESS rate=2400t elapsed_ms=21083 verified_mib=16384 expected_mib=16384 status=0xE5 reference_hz=300003840
+HAWKEYE_FULL_SPAN_PASS 2400t
