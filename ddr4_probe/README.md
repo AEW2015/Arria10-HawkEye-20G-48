@@ -2,8 +2,20 @@
 
 The 5B23 reference image exercises the onboard **1 GiB ×32 Bank A** and the
 **4 GiB ×64 Bank B** non-ECC SO-DIMM. Both are single-rank in this design.
-Check the installed SO-DIMM's SPD before using the example. The test
-overwrites both banks.
+Check the installed SO-DIMM's SPD for capacity, width and rank count before
+using the example. An 8 GiB module can be single-rank or dual-rank. Match
+the EMIF geometry to the module. The test overwrites both banks.
+
+## GX480 memory clocks
+
+Bank A supports up to 933 MHz DRAM CK. Bank B defaults to 800 MHz.
+Older Bank B EMIF flows had a timing analysis limitation above 800 MHz,
+including at 933 MHz. Its applicability to Quartus Pro 26.3 is unverified.
+Keep all reported timing violations open until resolved.
+
+DDR4-1600 uses 800 MHz DRAM CK. The experimental DDR4-2400T profile
+uses 1200 MHz DRAM CK on both banks, above the documented 933 MHz
+range. The 200 and 300 MHz clocks below are EMIF reference inputs.
 
 ## Hard IP and custom logic
 

@@ -10,3 +10,16 @@ Si5338 paths used by the reference designs and the independent Bank A PLL
 feedback. For the candidate pins covered during bring-up, see the
 [clock-input sweep](clock-input-sweep.csv). For DDR DQ, DQS, address and
 control signals, use the [fitted DDR4 pin map](../ddr4_probe/2400t-reference-pins.csv).
+
+## Si5338 connections
+
+The clock probe uses H20 for SCL and H21 for SDA. These are `g_reserved[3]`
+and `g_reserved[4]` in the location map. Both use open-drain I²C with
+3.0-V LVTTL and 8 mA drive strength.
+
+| Output | FPGA destination | Use |
+| --- | --- | --- |
+| CLK0 | Gck1, U24/U23 (LVDS) | Alternate transceiver reference |
+| CLK1 | Gck0, W24/W23 (LVDS) | 156.25 MHz for the SFP+ example |
+| CLK2 | Unknown | Reserved |
+| CLK3B | L3 (single-ended) | Bank B EMIF reference |

@@ -2,7 +2,7 @@ index,pin,companion,bank,package_clock_function,board_net,standard
 0,AA16,,2A,CLK_2A_0n,clk_125m,1.8 V
 1,W24,W23,1C,Dedicated HSSI reference,Gck0,LVDS
 2,R24,R23,1D,Dedicated HSSI reference,PCIe,HCSL
-3,U24,U23,1C,Dedicated HSSI reference,Alternate HSSI 1C,LVDS
+3,U24,U23,1C,Dedicated HSSI reference,Gck1,LVDS
 4,N24,N23,1D,Dedicated HSSI reference,Alternate HSSI 1D,LVDS
 5,H16,,2L,,J4_rs422_in[2],3.0-V LVTTL
 6,H17,,2L,,J4_rs422_in[3],3.0-V LVTTL
