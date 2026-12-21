@@ -23,3 +23,6 @@ and `g_reserved[4]` in the location map. Both use open-drain I²C with
 | CLK1 | Gck0, W24/W23 (LVDS) | 156.25 MHz for the SFP+ example |
 | CLK2 | Unknown | Reserved |
 | CLK3B | L3 (single-ended) | Bank B EMIF reference |
+
+See [placement examples](placement/README.md) for reusable DDR A, DDR B and
+PCIe ×8 assignments and routed register placement experiments.
