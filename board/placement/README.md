@@ -1,5 +1,8 @@
 # HawkEye 5B23 placement examples
 
+See [internal placement, routing and seed comparisons](fitter.md) for the
+optional fitter settings and measured timing tradeoffs.
+
 These examples target the GX480 `10AX048E4F29E3SG`. The standard builds
 already generate the I/O assignments. For a new project with matching port
 names, copy this directory beside the QSF and source the files you need.
